@@ -176,8 +176,7 @@
   <!-- FIRST-TIME SETUP -->
   <section id="view-setup" class="login-wrap hidden">
     <div class="card">
-      <h1>Set up Remote Manager</h1>
-      <p class="sub">Create the admin account. You will need the setup code from the server. Your Home Assistant password is checked live against Home Assistant and is not stored here.</p>
+      <h1>Set up</h1>
       <form id="setupForm">
         <label for="setupCode">Setup code</label>
         <input class="field" id="setupCode" autocomplete="off" required>
@@ -187,12 +186,11 @@
         <input class="field" id="setupName" autocomplete="name" required maxlength="80">
         <label for="setupEmail">Email</label>
         <input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <label for="setupPassword">Home Assistant password</label>
-        <input class="field" id="setupPassword" type="password" autocomplete="current-password" placeholder="Your HA password for srexrm" required>
+        <label for="setupPassword">Password</label>
+        <input class="field" id="setupPassword" type="password" autocomplete="current-password" placeholder="Password" required>
         <div class="err" id="setupErr"></div>
         <button class="btn block" type="submit">Create admin account</button>
       </form>
-      <p class="note">Next step: link Google Authenticator. Keep your phone ready.</p>
     </div>
   </section>
 
@@ -222,12 +220,10 @@
   <!-- LOGIN -->
   <section id="view-login" class="login-wrap hidden">
     <div class="card">
-      <h1>Welcome back</h1>
-      <p class="sub">Manage your TTLock users.</p>
+      <h1>Sign in</h1>
       <!-- Shown instead of the form when AUTH.mode is "ha" -->
       <div id="haLogin" class="hidden">
-        <button class="btn block" type="button" id="haLoginBtn">Log in with Home Assistant</button>
-        <p class="note">Use the same username and password as your Home Assistant.</p>
+        <button class="btn block" type="button" id="haLoginBtn">Continue</button>
       </div>
       <form id="loginForm">
         <label for="loginId">Username or email</label>
@@ -237,7 +233,7 @@
         <div class="err" id="loginErr"></div>
         <button class="btn block" type="submit">Continue</button>
       </form>
-      <p class="note">Admin: use your Home Assistant username (srexrm) and HA password.<br>Next step is your Google Authenticator code.</p>
+      <div class="rowbtns"><button class="btn sec block" type="button" id="forgotBtn">Forgot password?</button></div>
     </div>
   </section>
 
@@ -252,6 +248,38 @@
         <input class="field code" id="totpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
         <div class="err" id="totpErr"></div>
         <button class="btn block" type="submit">Log in</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FORGOT PASSWORD -->
+  <section id="view-forgot" class="login-wrap hidden">
+    <div class="card">
+      <button class="back" type="button" data-go="login">← Back</button>
+      <h1>Forgot password</h1>
+      <p class="sub">Enter your username or email.</p>
+      <form id="forgotForm">
+        <label for="forgotId">Username or email</label>
+        <input class="field" id="forgotId" autocomplete="username" placeholder="Username or you@example.com" required>
+        <div class="err" id="forgotErr"></div>
+        <div class="sub" id="forgotOk"></div>
+        <button class="btn block" type="submit">Email me a reset link</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- RESET PASSWORD (from email link) -->
+  <section id="view-reset" class="login-wrap hidden">
+    <div class="card">
+      <h1>Choose a new password</h1>
+      
+      <form id="resetForm">
+        <label for="resetNew">New password (at least 12 characters)</label>
+        <input class="field" id="resetNew" type="password" autocomplete="new-password" required>
+        <label for="resetConfirm">New password again</label>
+        <input class="field" id="resetConfirm" type="password" autocomplete="new-password" required>
+        <div class="err" id="resetErr"></div>
+        <button class="btn block" type="submit">Save new password</button>
       </form>
     </div>
   </section>
@@ -284,10 +312,14 @@
     <h1 id="lockTitle"></h1>
     <p class="sub" id="lockSub"></p>
     <div class="toolbar">
+      <button class="btn" type="button" id="unlockBtn">🔓 Unlock door</button>
+      <button class="btn sec" type="button" id="lockDoorBtn">🔒 Lock door</button>
       <button class="btn" type="button" id="addUserBtn">＋ Add user</button>
+      <button class="btn sec" type="button" id="renameLockBtn">✎ Rename lock</button>
       <button class="btn sec" type="button" id="verifyBtn">Verify connection</button>
       <button class="btn sec" type="button" id="refreshBtn">Refresh users</button>
     </div>
+    <div class="sub" id="lockNote"></div>
     <div class="users" id="userList"></div>
   </section>
 
@@ -304,7 +336,7 @@
   </section>
 </main>
 
-<footer>SREX Solutions · Remote Manager — PIN management only. This page cannot unlock a door.</footer>
+<footer>SREX Solutions · Remote Manager — owners/agents manage keys and can unlock; tenants view only.</footer>
 
 <!-- ADD USER MODAL -->
 <div class="overlay hidden" id="addUserModal" role="dialog" aria-modal="true" aria-labelledby="addUserTitle">
@@ -382,7 +414,7 @@
       <select class="field" id="inviteRole"></select>
       <label for="inviteProperty">Property</label>
       <select class="field" id="inviteProperty"></select>
-      <label for="inviteLock">Lock (for residents)</label>
+      <label for="inviteLock">Lock (tenants view this lock only)</label>
       <select class="field" id="inviteLock"></select>
       <div class="err" id="inviteErr"></div>
       <div class="actions">
@@ -487,6 +519,45 @@
   </div>
 </div>
 
+<!-- UNLOCK / LOCK CONFIRM MODAL -->
+<div class="overlay hidden" id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+  <div class="sheet">
+    <h2 id="unlockTitle">Unlock door?</h2>
+    <p class="sub" id="unlockSub"></p>
+    <form id="unlockForm">
+      <div id="unlockTotpRow" class="hidden">
+        <label for="unlockCode">Google Authenticator code</label>
+        <input class="field code" id="unlockCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      </div>
+      <label class="checkrow" id="unlockConfirmRow" for="unlockConfirm"><input type="checkbox" id="unlockConfirm"> I understand the door will open now</label>
+      <div class="err" id="unlockErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="unlockModal">Cancel</button>
+        <button class="btn danger block" type="submit" id="unlockSubmitBtn">Unlock now</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- RENAME LOCK MODAL -->
+<div class="overlay hidden" id="renameLockModal" role="dialog" aria-modal="true" aria-labelledby="renameLockTitle">
+  <div class="sheet">
+    <h2 id="renameLockTitle">Rename lock</h2>
+    <p class="sub">The name shown on tiles, the lock page and emails. E.g. Corridor, Room 3 door, Main door Yale.</p>
+    <form id="renameLockForm">
+      <label for="renameLockName">Lock name</label>
+      <input class="field" id="renameLockName" maxlength="80" placeholder="e.g. Main door Yale">
+      <label for="renameUnitLabel">Room / unit label</label>
+      <input class="field" id="renameUnitLabel" maxlength="80" placeholder="e.g. Room 3">
+      <div class="err" id="renameLockErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="renameLockModal">Cancel</button>
+        <button class="btn block" type="submit">Save name</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- COMMAND STATUS MODAL -->
 <div class="overlay hidden" id="commandModal" role="dialog" aria-modal="true" aria-labelledby="commandTitle">
   <div class="sheet">
@@ -534,6 +605,8 @@ let pendingMustChangePassword = false;
 let recoveryCodes = [];
 let tempPassword = "";
 let lastEmailStatus = null;
+let doorAction = "unlock";
+let resetToken = "";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -543,6 +616,11 @@ const cap = s => { s = String(s || ""); return s ? s.charAt(0).toUpperCase() + s
 const locksOf = p => (p && Array.isArray(p.locks)) ? p.locks : [];
 const usersOf = l => (l && Array.isArray(l.users)) ? l.users : [];
 const lockLabel = l => (l && (l.unit_label || l.lock_name)) || "Lock";
+const capsOf = l => (l && Array.isArray(l.capabilities)) ? l.capabilities
+  : ["unlock","lock","pin_users","temporary_pin","battery","rename"];
+const hasCap = (l, c) => capsOf(l).includes(c);
+const isResident = () => roleOf(me) === "resident";
+const canManageKeys = () => ["admin","client","agent"].includes(roleOf(me));
 const hubOnline = p => !!(p && (p.hub_online != null ? p.hub_online : p.online));
 
 function fmtWhen(v){
@@ -611,7 +689,7 @@ function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3200);
 }
-const VIEWS = ["loading","setup","enrol","login","totp","dashboard","property","lock","people"];
+const VIEWS = ["loading","setup","enrol","login","totp","forgot","reset","dashboard","property","lock","people"];
 function show(view){
   currentView = view;
   VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
@@ -722,6 +800,14 @@ async function handleAuthResponse(data){
   toast("Welcome back" + (me && me.name ? ", " + me.name : ""));
 }
 async function init(){
+  const params = new URLSearchParams(
+    window.location.hash.replace(/^#/, "") || window.location.search);
+  if(params.get("reset_token")){
+    resetToken = params.get("reset_token");
+    show("reset");
+    $("resetNew").focus();
+    return;
+  }
   show("loading");
   $("loadingText").textContent = "Loading…";
   $("loadingErr").textContent = "";
@@ -804,6 +890,42 @@ $("loginForm").addEventListener("submit", async e => {
   setBusy(e.target, false);
 });
 
+$("forgotBtn").addEventListener("click", () => {
+  $("forgotErr").textContent = ""; $("forgotOk").textContent = "";
+  $("forgotId").value = $("loginId").value.trim();
+  show("forgot"); $("forgotId").focus();
+});
+$("forgotForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("forgotErr").textContent = ""; $("forgotOk").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/forgot-password", {method: "POST", body: {
+      identifier: $("forgotId").value.trim()}});
+    $("forgotOk").textContent = data.message ||
+      "If that account exists, a reset link is on its way to its email address.";
+  }catch(err){ $("forgotErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+$("resetForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if($("resetNew").value !== $("resetConfirm").value){
+    $("resetErr").textContent = "The new passwords do not match."; return;
+  }
+  $("resetErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/reset-password", {method: "POST", body: {
+      token: resetToken, new_password: $("resetNew").value}});
+    resetToken = "";
+    history.replaceState(null, "", window.location.pathname);
+    e.target.reset();
+    show("login");
+    toast("Password changed — sign in now");
+  }catch(err){ $("resetErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
 $("totpForm").addEventListener("submit", async e => {
   e.preventDefault();
   const code = $("totpCode").value.trim();
@@ -872,7 +994,9 @@ function renderDashboardShell(){
   $("dashTitle").textContent = admin ? "All properties" : "Your properties";
   $("dashSub").textContent = admin
     ? "Admin view — every client and property. Tap a tile to manage it."
-    : "Tap a property to manage its locks.";
+    : isResident()
+      ? "Tap your property to view your lock. Your key is set by the owner."
+      : "Tap a property to manage its locks.";
   $("addPropertyBtn").classList.toggle("hidden", !admin);
   $("settingsBtn").classList.toggle("hidden", !admin);
 }
@@ -948,7 +1072,7 @@ function renderProperty(){
   $("propertyTitle").textContent = p.name || "";
   $("propertySub").textContent = (p.client_name ? p.client_name + " · " : "") +
     (hubOnline(p) ? "Hub online. " : "Hub offline — users shown from last sync. ") +
-    "Tap a lock to manage its users.";
+    (isResident() ? "Tap your lock to view it." : "Tap a lock to manage its users.");
   const locks = locksOf(p);
   if(!locks.length){
     $("lockBody").innerHTML = '<div class="empty"><b>No locks on this property yet</b><br>' +
@@ -961,10 +1085,12 @@ function renderProperty(){
     return '<button class="tile" type="button" data-lock="' + i + '">' +
       '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
       '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
-      '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Online" : "Offline — check Bluetooth") + '</span>' +
+      '<span class="pill">' + esc(l.lock_type_label || "Lock") + '</span>' +
+      (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
+      '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Online" : "Offline") + '</span>' +
       (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
       (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
-      '<div class="go">Manage users →</div></button>';
+      '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div></button>';
   }).join("") + '</div>';
   $("lockBody").querySelectorAll("[data-lock]").forEach(el =>
     el.addEventListener("click", () => openLock(Number(el.dataset.lock))));
@@ -981,11 +1107,24 @@ function renderLock(){
   $("crumbLockProperty").textContent = p.name || "";
   $("crumbLock").textContent = lockLabel(l);
   $("lockTitle").textContent = "🔐 " + lockLabel(l);
-  const bits = [hubOnline(p) ? "Online" : "Offline — users shown from last sync"];
+  const bits = [l.lock_type_label || "Lock",
+    hubOnline(p) ? "Online" : "Offline — users shown from last sync"];
+  if(l.lock_state) bits.push(cap(l.lock_state));
   if(l.battery != null) bits.push("Battery " + l.battery + "%");
   if(l.admin_ready != null) bits.push(l.admin_ready ? "Admin ready" : "Admin not ready");
   bits.push(usersOf(l).length + " users");
   $("lockSub").textContent = bits.join(" · ") + (l.last_error ? " · Last error: " + l.last_error : "");
+  const manage = canManageKeys();
+  $("unlockBtn").classList.toggle("hidden", !(manage && hasCap(l, "unlock")));
+  $("lockDoorBtn").classList.toggle("hidden", !(manage && hasCap(l, "lock")));
+  $("addUserBtn").classList.toggle("hidden", !(manage && hasCap(l, "pin_users")));
+  $("verifyBtn").classList.toggle("hidden", !manage);
+  $("refreshBtn").classList.toggle("hidden", !manage);
+  $("renameLockBtn").classList.toggle("hidden",
+    !(["admin","client"].includes(roleOf(me)) && hasCap(l, "rename")));
+  $("lockNote").textContent = isResident()
+    ? "View only — your fixed key is set by the owner. Tenants cannot add, change or delete keys, and cannot unlock from here. Ask the owner if you need a new PIN."
+    : "";
   const users = usersOf(l);
   $("userList").innerHTML = users.length ? users.map((u, i) => {
     const meta = [];
@@ -996,9 +1135,12 @@ function renderLock(){
       '<div class="avatar">' + esc(String(u.name || "?").trim().charAt(0).toUpperCase() || "?") + '</div>' +
       '<div class="who"><b>' + esc(u.name) + '</b><span>' + esc(meta.join(" · ")) + '</span></div>' +
       '<span class="' + (u.verified ? "verified" : "pending") + '">' + (u.verified ? "✓ Verified" : "Pending") + '</span>' +
-      '<button class="del" type="button" data-delete="' + i + '">Remove</button></div>';
+      (canManageKeys() && hasCap(l, "pin_users")
+        ? '<button class="del" type="button" data-delete="' + i + '">Remove</button>' : "") + '</div>';
   }).join("")
-  : '<div class="empty">No users yet.<br>Tap <b>Add user</b> to create the first PIN.</div>';
+  : '<div class="empty">No users yet.' + (canManageKeys()
+      ? '<br>Tap <b>Add user</b> to create the first PIN.'
+      : '<br>The owner has not added a key yet.') + '</div>';
   $("userList").querySelectorAll("[data-delete]").forEach(el =>
     el.addEventListener("click", () => askDelete(Number(el.dataset.delete))));
 }
@@ -1164,6 +1306,71 @@ $("confirmDeleteBtn").addEventListener("click", async () => {
   deleteTarget = null;
 });
 
+/* Unlock / lock door (Admin/Client/Agent, step-up confirm) */
+function askDoor(action){
+  doorAction = action;
+  const label = lockLabel(currentLock);
+  $("unlockTitle").textContent = (action === "unlock" ? "Unlock " : "Lock ") + label + " door now?";
+  $("unlockSub").textContent = (currentProperty.name || "") + " · " + label +
+    (action === "unlock"
+      ? " — the door will open straight away. This is recorded."
+      : " — the door will lock straight away. This is recorded.");
+  $("unlockSubmitBtn").textContent = action === "unlock" ? "Unlock now" : "Lock now";
+  const totp = !!(me && me.totp_enabled);
+  $("unlockTotpRow").classList.toggle("hidden", !totp);
+  $("unlockConfirmRow").classList.toggle("hidden", totp);
+  $("unlockConfirm").checked = false;
+  $("unlockCode").value = "";
+  $("unlockErr").textContent = "";
+  openModal("unlockModal");
+  if(totp) $("unlockCode").focus();
+}
+$("unlockBtn").addEventListener("click", () => askDoor("unlock"));
+$("lockDoorBtn").addEventListener("click", () => askDoor("lock"));
+$("unlockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const totp = !!(me && me.totp_enabled);
+  if(totp && !/^\d{6}$/.test($("unlockCode").value.trim())){
+    $("unlockErr").textContent = "Enter your 6-digit Google Authenticator code."; return;
+  }
+  if(!totp && !$("unlockConfirm").checked){
+    $("unlockErr").textContent = "Tick the box to confirm."; return;
+  }
+  const payload = Object.assign(lockCommandBase(), {
+    type: doorAction, confirm: true,
+    totp_code: totp ? $("unlockCode").value.trim() : null});
+  closeModal("unlockModal");
+  const ok = await runCommand(payload,
+    (doorAction === "unlock" ? "Unlocking " : "Locking ") + lockLabel(currentLock),
+    (currentProperty.name || "") + " · " + lockLabel(currentLock));
+  if(ok) toast(lockLabel(currentLock) + (doorAction === "unlock" ? " unlocked" : " locked"));
+});
+
+/* Rename lock (Admin/Client) */
+$("renameLockBtn").addEventListener("click", () => {
+  $("renameLockName").value = currentLock.lock_name || "";
+  $("renameUnitLabel").value = currentLock.unit_label || "";
+  $("renameLockErr").textContent = "";
+  openModal("renameLockModal");
+  $("renameLockName").focus();
+});
+$("renameLockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("renameLockErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+      "/locks/rename", {method: "POST", body: {
+        lock_mac: currentLock.lock_mac,
+        lock_name: $("renameLockName").value.trim() || null,
+        unit_label: $("renameUnitLabel").value.trim() || null}});
+    closeModal("renameLockModal");
+    await refreshProperties();
+    toast("Lock renamed");
+  }catch(err){ $("renameLockErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
 /* Verify / refresh */
 $("verifyBtn").addEventListener("click", async () => {
   await runCommand(
@@ -1233,6 +1440,7 @@ function renderPeople(){
           (p.disabled
             ? '<button class="del enable" type="button" data-enable="' + i + '">Enable</button>'
             : '<button class="del" type="button" data-disable="' + i + '">Disable</button>') +
+          '<button class="del enable" type="button" data-resend="' + i + '">Resend invite / Reset password</button>' +
           '<button class="del" type="button" data-delete-person="' + i + '">Delete</button></div>'
         : "") +
       '</div>';
@@ -1243,6 +1451,8 @@ function renderPeople(){
     el.addEventListener("click", () => askPersonAction(Number(el.dataset.enable), "enable")));
   $("peopleList").querySelectorAll("[data-delete-person]").forEach(el =>
     el.addEventListener("click", () => askPersonAction(Number(el.dataset.deletePerson), "delete")));
+  $("peopleList").querySelectorAll("[data-resend]").forEach(el =>
+    el.addEventListener("click", () => askPersonAction(Number(el.dataset.resend), "resend")));
 }
 function askPersonAction(index, action){
   const person = people[index];
@@ -1253,6 +1463,10 @@ function askPersonAction(index, action){
       "Their PIN on any lock is not changed by this.", "Disable"],
     enable: ["Enable " + who + "?",
       "They will be able to sign in to Remote Manager again.", "Enable"],
+    resend: ["Resend invite to " + who + "?",
+      "A new temporary password is emailed to " + (person.email || "their stored email") +
+      ". Their old password stops working. They set a new password on sign-in.",
+      "Email new password"],
     delete: ["Delete " + who + "?",
       "Their Remote Manager account is removed for good. " +
       "PIN users on locks are separate and are not changed. " +
@@ -1261,9 +1475,30 @@ function askPersonAction(index, action){
   $("confirmTitle").textContent = wording[0];
   $("confirmSub").textContent = wording[1];
   $("confirmBtn").textContent = wording[2];
-  $("confirmBtn").className = "btn block" + (action === "enable" ? "" : " danger");
+  $("confirmBtn").className = "btn block" +
+    ((action === "enable" || action === "resend") ? "" : " danger");
   $("confirmErr").textContent = "";
   confirmAction = async () => {
+    if(action === "resend"){
+      const data = await api("/web/people/" +
+        encodeURIComponent(person.id) + "/resend-invite",
+        {method: "POST", body: {}});
+      await loadPeople(); renderPeople();
+      if(data.email_sent){
+        toast("New temporary password emailed to " + person.email);
+      }else if(data.temp_password){
+        tempPassword = data.temp_password;
+        $("tempWho").textContent =
+          (data.email_status === "not_configured"
+            ? "Email not sent — add mailbox password in Settings. "
+            : "Email could not be sent. ") +
+          "Give this to " + who + " — they sign in as " +
+          (person.username || "") + ".";
+        $("tempPasswordValue").textContent = tempPassword;
+        openModal("tempPasswordModal");
+      }
+      return;
+    }
     await api("/web/people/" + encodeURIComponent(person.id) + "/" + action,
       {method: "POST", body: {}});
     await loadPeople();
@@ -1313,7 +1548,7 @@ async function openInvite(presetRole){
   const labels = {
     client: "Client — own properties",
     agent: "Agent — assigned properties",
-    resident: "Resident — own unit"
+    resident: "Resident / tenant — view only, own lock"
   };
   $("inviteRole").innerHTML = roles.map(r =>
     '<option value="' + r + '">' + labels[r] + '</option>').join("");
