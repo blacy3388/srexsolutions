@@ -282,6 +282,62 @@
     border-radius:11px;padding:9px 10px;margin-top:6px}
   .devpick .who{flex:1;min-width:0}.devpick b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .devpick span{color:var(--muted);font-size:11px}
+  /* Small device/lock tiles: details live in the tap-open sheet */
+  .roomsec .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  @media(min-width:640px){.roomsec .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:960px){.roomsec .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .roomsec .tile{height:126px;display:flex;flex-direction:column;overflow:hidden;padding:10px}
+  .roomsec .tile h2{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .roomsec .tile .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .roomsec .tile .cardfoot{margin-top:auto}
+  .devtile{gap:2px}
+  .devtop{display:flex;align-items:center;justify-content:space-between}
+  .devicon{font-size:20px;line-height:1}
+  .devtile .devname{margin:5px 0 0;min-height:34px}
+  .devmeta{display:flex;gap:4px;align-items:center}
+  .devmeta .pill{margin:0}
+  .devstate{margin:auto 0 0;color:var(--muted);font-size:12px;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .devstate b{color:var(--amber2)}
+  .sheet.devsheet{max-width:620px}
+  .devhead{display:flex;gap:10px;align-items:flex-start}
+  .devhead .devicon{font-size:30px}
+  .devhead h2{flex:1;min-width:0}
+  .devsec{margin-top:14px}
+  .devsec h3{font-size:13px;margin:0 0 7px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .devsec .entities{gap:5px;margin:0}
+  .devsec .ent{font-size:13px;background:var(--soft);border:1px solid var(--border);
+    border-radius:10px;padding:8px 10px;align-items:center}
+  .devsec .ent small{display:block;color:var(--muted);font-size:11px}
+  .devactions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .devactions .btn{width:100%}
+  .devroomrow{display:flex;gap:8px;align-items:center}
+  .devroomrow select{flex:1}
+  /* Fully responsive uniform tiles */
+  html,body{max-width:100%;overflow-x:hidden}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  @media(min-width:640px){.tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+  .tile{height:100%;min-width:0;display:flex;flex-direction:column}
+  .tile h2{min-width:0;overflow-wrap:anywhere;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tile .meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tile .go{margin-top:auto;padding-top:7px}
+  .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+  .toolbar .btn{min-width:0;flex:1 1 30%;white-space:normal;line-height:1.25}
+  .sheet{width:min(520px,100%)}
+  .sheet.devsheet{width:min(620px,100%)}
+  .details{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(min-width:640px){.details{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .detail{min-width:0}
+  .ent{min-width:0}.ent b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .chip{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:380px){
+    .toolbar .btn{font-size:11px;padding:8px 6px}
+    .logo{font-size:13px}
+    .roomsec .tile{height:122px;padding:9px}
+    .tile h2{font-size:13px}
+    .devstate{font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -791,6 +847,16 @@
   </div>
 </div>
 
+<!-- DEVICE DETAIL MODAL (tap a small device tile) -->
+<div class="overlay hidden" id="deviceDetailModal" role="dialog" aria-modal="true" aria-labelledby="deviceDetailTitle">
+  <div class="sheet devsheet">
+    <div id="deviceDetailBody"></div>
+    <div class="actions single">
+      <button class="btn sec block" type="button" data-close="deviceDetailModal">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- RENAME DEVICE MODAL -->
 <div class="overlay hidden" id="renameDeviceModal" role="dialog" aria-modal="true" aria-labelledby="renameDeviceTitle">
   <div class="sheet">
@@ -842,6 +908,7 @@ let unassignedDevices = [];   /* admin: hub devices not on a property */
 let pinUsersOpen = false;
 let roomTarget = null;        /* room being renamed, null = adding */
 let renameDeviceTarget = null;
+let currentDeviceId = null;   /* device open in the detail sheet */
 let resetToken = "";
 
 const $ = id => document.getElementById(id);
@@ -956,11 +1023,36 @@ function scopeText(scope){
   }
   return String(scope);
 }
+function roomIdValue(v){
+  /* <select> values are strings; the API wants an integer or null. */
+  if(v === "" || v == null) return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+}
+function plainError(msg){
+  /* Never show raw field names like room_id to the user. */
+  const map = {
+    "room_id must be an integer": "Please choose a room from the list.",
+    "room is not part of this property":
+      "That room is not part of this property. Please choose another room.",
+    "lock_mac is required": "Please choose a lock.",
+    "property_id is required": "Please choose a property.",
+    "device_id is required": "Please choose a device.",
+    "setup_code is required": "Please enter the setup code.",
+    "parent_client_id must be a client user":
+      "Please choose the client this person belongs to."
+  };
+  if(map[msg]) return map[msg];
+  return String(msg)
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b/g, w =>
+      w.replace(/_id$/, "").replace(/_/g, " "))
+    .replace(/^./, c => c.toUpperCase());
+}
 function detailText(data, fallback){
   if(!data) return fallback;
   const d = data.detail != null ? data.detail : (data.error != null ? data.error : data.message);
   if(d == null) return fallback;
-  if(typeof d === "string") return d;
+  if(typeof d === "string") return plainError(d);
   if(Array.isArray(d)) return d.map(x => (x && (x.msg || x.message)) || JSON.stringify(x)).join("\n");
   if(typeof d === "object") return d.message || d.msg || JSON.stringify(d);
   return String(d);
@@ -1404,57 +1496,168 @@ function lockTileHtml(l, i){
     (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
     '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
     (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
-    (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
-    lastActLine(l.last_activity) +
     (canEditRooms()
       ? '<div class="cardfoot"><select class="mini" data-lock-room="' + i +
         '" aria-label="Room for ' + esc(lockLabel(l)) + '">' + roomOptions(l.room_id) + '</select></div>'
-      : "") +
-    '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div></div>';
+      : '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div>') + '</div>';
 }
 function deviceBattery(d){
   if(d.battery != null) return d.battery;
   const e = entitiesOf(d).find(x => x.device_class === "battery" && x.state != null && x.state !== "unavailable");
   return e ? e.state : null;
 }
+function deviceIcon(d){
+  const ents = entitiesOf(d);
+  const name = deviceLabel(d).toLowerCase();
+  if(ents.some(e => e.domain === "lock")) return "🔐";
+  if(/leak|water|flood/.test(name)) return "💧";
+  if(/smoke|fire/.test(name)) return "🔥";
+  if(/pir|motion|presence|occupancy/.test(name)) return "👁";
+  if(ents.some(e => e.domain === "light")) return "💡";
+  if(ents.some(e => e.domain === "climate")) return "🌡";
+  if(ents.some(e => e.domain === "cover")) return "🪟";
+  if(/plug|socket|switch|relay/.test(name) ||
+     ents.some(e => e.domain === "switch")) return "🔌";
+  if(/temp/.test(name)) return "🌡";
+  if(/humid/.test(name)) return "💧";
+  if(/energy|power|meter/.test(name)) return "⚡";
+  if(/button|remote/.test(name)) return "🔘";
+  if(/boiler|heat/.test(name)) return "🔥";
+  return "📟";
+}
+function entityStateText(e){
+  if(!e || e.state == null || e.state === "") return "";
+  return cap(String(e.state)) + (e.unit ? " " + e.unit : "");
+}
+function primaryEntity(d){
+  const ents = entitiesOf(d).filter(e =>
+    e.state != null && e.state !== "" && e.state !== "unavailable" &&
+    e.device_class !== "battery");
+  return ents.find(e => ["lock","switch","light","climate","cover"].includes(e.domain))
+      || ents.find(e => e.domain === "binary_sensor")
+      || ents[0] || null;
+}
 function deviceCardHtml(d, i){
   const p = currentProperty;
   const online = d.online != null ? !!d.online : hubOnline(p);
+  const batt = deviceBattery(d);
+  const primary = primaryEntity(d);
+  const state = primary ? entityStateText(primary) : (online ? "Online" : "Offline");
+  const line = [state, batt != null ? "🔋 " + batt + "%" : ""].filter(Boolean).join(" · ");
+  return '<div class="tile clickable devtile" role="button" tabindex="0" data-device="' + i +
+    '" aria-label="' + esc(deviceLabel(d)) + ' details">' +
+    '<div class="devtop"><span class="devicon">' + deviceIcon(d) + '</span>' +
+    '<span class="dot' + (online ? "" : " warn") + '"></span></div>' +
+    '<h2 class="devname">' + esc(deviceLabel(d)) + '</h2>' +
+    '<div class="devmeta"><span class="pill">' +
+      esc(d.protocol_label || d.protocol || "Device") + '</span></div>' +
+    '<p class="devstate"><b>' + esc(line) + '</b></p></div>';
+}
+function roomNameOf(d){
+  const room = roomsOf(currentProperty).find(r =>
+    String(r.id) === String(d.room_id == null ? "" : d.room_id));
+  return room ? room.name : "Unassigned";
+}
+function openDeviceDetail(d){
+  if(!d) return;
+  currentDeviceId = d.device_id;
+  renderDeviceDetail(d);
+  openModal("deviceDetailModal");
+}
+function renderDeviceDetail(d){
+  const p = currentProperty;
+  const online = d.online != null ? !!d.online : hubOnline(p);
+  const batt = deviceBattery(d);
+  const primary = primaryEntity(d);
   const ents = entitiesOf(d).slice().sort((a, b) =>
-    ((["switch","light"].includes(b.domain) ? 1 : 0) - (["switch","light"].includes(a.domain) ? 1 : 0)));
-  const shown = ents.filter(e => e.state != null && e.state !== "").slice(0, 4);
+    ((["switch","light"].includes(b.domain) ? 1 : 0) -
+     (["switch","light"].includes(a.domain) ? 1 : 0)));
   const toggles = canControlDevices()
     ? ents.filter(e => ["switch","light"].includes(e.domain)) : [];
-  const meta = [d.manufacturer, d.model, d.platform, d.area].filter(Boolean).join(" · ");
-  const batt = deviceBattery(d);
-  const foot = [];
-  if(batt != null) foot.push("Battery " + batt + "%");
-  if(d.last_seen) foot.push("Seen " + fmtAgo(d.last_seen));
-  return '<div class="tile">' +
-    '<div class="top"><h2>' + esc(deviceLabel(d)) + '</h2><span class="dot' + (online ? "" : " warn") + '"></span></div>' +
-    '<span class="pill">' + esc(d.protocol_label || d.protocol || "Device") + '</span>' +
-    '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
-    (meta ? '<p class="meta">' + esc(meta) + '</p>' : "") +
-    (shown.length ? '<div class="entities">' + shown.map(e =>
-      '<div class="ent"><span>' + esc(e.name || e.entity_id) + '</span><b>' +
-      esc(cap(String(e.state)) + (e.unit ? " " + e.unit : "")) + '</b></div>').join("") + '</div>' : "") +
-    (foot.length ? '<p class="meta">' + esc(foot.join(" · ")) + '</p>' : "") +
-    (toggles.length ? '<div class="cardfoot">' + toggles.map(e =>
-      '<button class="togglebtn' + (e.state === "on" ? " on" : "") + '" type="button" data-toggle-device="' + i +
-      '" data-entity="' + esc(e.entity_id) + '">' +
-      esc((e.name || "Power") + ": " + cap(String(e.state || "?"))) + '</button>').join("") + '</div>' : "") +
-    ((canEditRooms() || roleOf(me) === "admin")
-      ? '<div class="cardfoot">' +
-        (canEditRooms()
-          ? '<select class="mini" data-device-room="' + i + '" aria-label="Room for ' +
-            esc(deviceLabel(d)) + '">' + roomOptions(d.room_id) + '</select>' +
-            '<button class="mini" type="button" data-rename-device="' + i + '">✎ Rename</button>'
-          : "") +
-        (roleOf(me) === "admin"
-          ? '<button class="mini danger" type="button" data-remove-device="' + i + '">Remove</button>' : "") +
-        '</div>'
+  const detail = (label, value, small) =>
+    '<div class="detail"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' +
+    (small ? '<small>' + esc(small) + '</small>' : "") + '</div>';
+  const activity = ents.filter(e => e.last_changed)
+    .sort((a, b) => Number(b.last_changed) - Number(a.last_changed)).slice(0, 5);
+  $("deviceDetailBody").innerHTML =
+    '<div class="devhead"><span class="devicon">' + deviceIcon(d) + '</span>' +
+    '<h2 id="deviceDetailTitle">' + esc(deviceLabel(d)) + '</h2>' +
+    '<span class="dot' + (online ? "" : " warn") + '"></span></div>' +
+    '<p class="sub">' + esc([d.protocol_label || d.protocol || "Device",
+      online ? "Online" : "Offline", roomNameOf(d)].join(" · ")) + '</p>' +
+    '<div class="details">' +
+      detail("State", primary ? entityStateText(primary) : (online ? "Online" : "Offline"),
+             primary ? (primary.name || "") : "") +
+      detail("Battery", batt != null ? batt + "%" : "—") +
+      detail("Last seen", d.last_seen ? fmtAgo(d.last_seen) : "—",
+             d.last_seen ? fmtWhen(d.last_seen) : "") +
+      detail("Room", roomNameOf(d)) +
+      (d.manufacturer ? detail("Make", d.manufacturer) : "") +
+      (d.model ? detail("Model", d.model) : "") +
+      (d.area ? detail("Hub area", d.area) : "") +
+      detail("Entities", String(ents.length)) +
+    '</div>' +
+    (toggles.length
+      ? '<div class="devsec"><h3>Control</h3><div class="cardfoot">' + toggles.map(e =>
+          '<button class="togglebtn' + (e.state === "on" ? " on" : "") +
+          '" type="button" data-detail-toggle="' + esc(e.entity_id) + '">' +
+          esc((e.name || "Power") + ": " + cap(String(e.state || "?"))) +
+          '</button>').join("") + '</div></div>'
       : "") +
-    '</div>';
+    '<div class="devsec"><h3>Details</h3>' +
+    (ents.length
+      ? '<div class="entities">' + ents.map(e =>
+          '<div class="ent"><span>' + esc(e.name || e.entity_id) +
+          (e.last_changed ? '<small>Changed ' + esc(fmtAgo(e.last_changed)) + '</small>' : "") +
+          '</span><b>' + esc(entityStateText(e) || "—") + '</b></div>').join("") + '</div>'
+      : '<div class="empty">No readings reported for this device yet.</div>') +
+    '</div>' +
+    '<div class="devsec"><h3>Activity</h3>' +
+    (activity.length
+      ? '<div class="entities">' + activity.map(e =>
+          '<div class="ent"><span>' + esc(e.name || e.entity_id) + '</span><b>' +
+          esc(entityStateText(e)) + ' · ' + esc(fmtAgo(e.last_changed)) +
+          '</b></div>').join("") + '</div>'
+      : '<div class="empty">No recent activity recorded.' +
+        (d.last_seen ? '<br>Last seen ' + esc(fmtAgo(d.last_seen)) + '.' : "") + '</div>') +
+    '</div>' +
+    (canEditRooms()
+      ? '<div class="devsec"><h3>Room</h3><div class="devroomrow">' +
+        '<select class="field" id="deviceDetailRoom" aria-label="Room for ' +
+        esc(deviceLabel(d)) + '">' + roomOptions(d.room_id) + '</select></div></div>'
+      : "") +
+    ((canEditRooms() || roleOf(me) === "admin")
+      ? '<div class="devactions">' +
+        (canEditRooms()
+          ? '<button class="btn sec" type="button" id="deviceDetailRename">✎ Rename</button>' : "") +
+        (roleOf(me) === "admin"
+          ? '<button class="btn sec" type="button" id="deviceDetailRemove">Remove</button>' : "") +
+        '</div>'
+      : "");
+  const body = $("deviceDetailBody");
+  body.querySelectorAll("[data-detail-toggle]").forEach(el =>
+    el.addEventListener("click", () => toggleDevice(d, el.dataset.detailToggle, el)));
+  const roomSel = $("deviceDetailRoom");
+  if(roomSel) roomSel.addEventListener("change", async () => {
+    roomSel.disabled = true;
+    try{
+      await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/rename",
+        {method: "POST", body: {device_id: d.device_id,
+          name: d.name || d.device_id, room_id: roomIdValue(roomSel.value)}});
+      await refreshProperties();
+      const fresh = devicesOf(currentProperty).find(x => x.device_id === d.device_id);
+      if(fresh) renderDeviceDetail(fresh);
+      toast(deviceLabel(d) + " moved");
+    }catch(e){ toast(e.message); renderDeviceDetail(d); }
+  });
+  const renameBtn = $("deviceDetailRename");
+  if(renameBtn) renameBtn.addEventListener("click", () => {
+    closeModal("deviceDetailModal"); openRenameDevice(d);
+  });
+  const removeBtn = $("deviceDetailRemove");
+  if(removeBtn) removeBtn.addEventListener("click", () => {
+    closeModal("deviceDetailModal"); askRemoveDevice(d);
+  });
 }
 function roomSectionHtml(room, locks, devices){
   const head = room
@@ -1520,29 +1723,18 @@ function bindPropertyCards(){
       el.disabled = true;
       try{
         await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/locks/room",
-          {method: "POST", body: {lock_mac: l.lock_mac, room_id: el.value || null}});
+          {method: "POST", body: {lock_mac: l.lock_mac, room_id: roomIdValue(el.value)}});
         await refreshProperties(); toast(lockLabel(l) + " moved");
       }catch(e){ toast(e.message); renderProperty(); }
     }));
-  body.querySelectorAll("[data-device-room]").forEach(el =>
-    el.addEventListener("change", async () => {
-      const d = devicesOf(currentProperty)[Number(el.dataset.deviceRoom)];
-      el.disabled = true;
-      try{
-        await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/rename",
-          {method: "POST", body: {device_id: d.device_id, name: d.name || d.device_id, room_id: el.value || null}});
-        await refreshProperties(); toast(deviceLabel(d) + " moved");
-      }catch(e){ toast(e.message); renderProperty(); }
-    }));
-  body.querySelectorAll("[data-toggle-device]").forEach(el =>
-    el.addEventListener("click", () => toggleDevice(
-      devicesOf(currentProperty)[Number(el.dataset.toggleDevice)], el.dataset.entity, el)));
-  body.querySelectorAll("[data-rename-device]").forEach(el =>
-    el.addEventListener("click", () => openRenameDevice(
-      devicesOf(currentProperty)[Number(el.dataset.renameDevice)])));
-  body.querySelectorAll("[data-remove-device]").forEach(el =>
-    el.addEventListener("click", () => askRemoveDevice(
-      devicesOf(currentProperty)[Number(el.dataset.removeDevice)])));
+  body.querySelectorAll("[data-device]").forEach(el => {
+    const open = () => openDeviceDetail(
+      devicesOf(currentProperty)[Number(el.dataset.device)]);
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", e => {
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
+    });
+  });
   body.querySelectorAll("[data-room-rename]").forEach(el =>
     el.addEventListener("click", () => openRoomModal(
       roomsOf(currentProperty).find(r => String(r.id) === el.dataset.roomRename))));
@@ -2350,7 +2542,7 @@ function renderAddDeviceList(){
       $("addDeviceErr").textContent = "";
       try{
         await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices",
-          {method: "POST", body: {device_id: d.device_id, room_id: $("addDeviceRoom").value || null}});
+          {method: "POST", body: {device_id: d.device_id, room_id: roomIdValue($("addDeviceRoom").value)}});
         await refreshProperties();
         renderAddDeviceList();
         toast(deviceLabel(d) + " added");
@@ -2385,7 +2577,7 @@ $("renameDeviceForm").addEventListener("submit", async e => {
     await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/rename",
       {method: "POST", body: {device_id: renameDeviceTarget.device_id,
         name: $("renameDeviceName").value.trim() || renameDeviceTarget.name || renameDeviceTarget.device_id,
-        room_id: $("renameDeviceRoom").value || null}});
+        room_id: roomIdValue($("renameDeviceRoom").value)}});
     closeModal("renameDeviceModal");
     renameDeviceTarget = null;
     await refreshProperties();
@@ -2432,6 +2624,11 @@ async function toggleDevice(d, entityId, btn){
       toast(deviceLabel(d) + " command still pending — refresh in a moment.");
     else toast(deviceLabel(d) + " toggled");
     await refreshProperties();
+    if(currentDeviceId === d.device_id &&
+       !$("deviceDetailModal").classList.contains("hidden")){
+      const fresh = devicesOf(currentProperty).find(x => x.device_id === d.device_id);
+      if(fresh) renderDeviceDetail(fresh);
+    }
   }catch(e){
     toast(e.message);
     btn.disabled = false;
