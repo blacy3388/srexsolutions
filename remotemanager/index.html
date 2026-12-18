@@ -346,10 +346,38 @@
   @media(max-width:380px){
     .toolbar .btn{font-size:11px;padding:8px 6px}
     .logo{font-size:13px}
-    .roomsec .tile{height:148px;padding:9px}
+    .roomsec .tile{height:172px;padding:9px}
     .tile h2{font-size:13px}
     .devstate{font-size:11px}
   }
+  /* Sliding lock toggle: one switch, Locked | Unlocked sides.
+     Thumb position = current lock_state; slide or tap a side. */
+  .roomsec .tile{height:178px}
+  .lockswitch{position:relative;display:flex;width:100%;min-height:38px;margin-top:7px;
+    background:var(--soft);border:1px solid var(--border);border-radius:999px;
+    overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .lockswitch .lsw-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);
+    border-radius:999px;background:var(--panel2);border:1px solid var(--amber);
+    transition:transform .22s ease;pointer-events:none}
+  .lockswitch.is-unlocked .lsw-thumb{transform:translateX(100%);background:rgba(245,169,0,.22)}
+  .lockswitch.is-unknown .lsw-thumb{transform:translateX(50%);opacity:.55}
+  .lockswitch.dragging .lsw-thumb{transition:none}
+  .lockswitch .lsw-side{position:relative;z-index:1;flex:1;min-width:0;background:transparent;
+    border:0;color:var(--muted);font-weight:900;font-size:12px;padding:8px 4px;cursor:pointer;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lockswitch.is-locked .lsw-side[data-door-action="lock"],
+  .lockswitch.is-unlocked .lsw-side[data-door-action="unlock"]{color:var(--amber2)}
+  .lockswitch .lsw-side:disabled{opacity:.55;cursor:not-allowed}
+  .lockswitchwrap{flex:1 1 100%;min-width:0}
+  .lockswitchwrap .lockswitch{min-height:48px;margin-top:0}
+  .lockswitchwrap .lsw-side{font-size:14px}
+  .lockswitchstate{color:var(--muted);font-size:11px;font-weight:700;margin-top:4px;text-align:center}
+  /* Expired / Overstayed folder + slot pool settings */
+  .expiredfolder{margin-top:8px}
+  .expiredfolder .pintoggle{margin-top:0;font-size:13px;color:var(--muted)}
+  .user.is-pending{border-color:var(--bad)}
+  .slotpoolsec{border-top:1px solid var(--border);margin-top:16px;padding-top:6px}
+  .slotpoolsec h3{font-size:15px;margin:8px 0 2px}
 </style>
 </head>
 <body>
@@ -522,8 +550,7 @@
     <h1 id="lockTitle"></h1>
     <p class="sub" id="lockSub"></p>
     <div class="toolbar">
-      <button class="btn" type="button" id="unlockBtn">🔓 Unlock door</button>
-      <button class="btn sec" type="button" id="lockDoorBtn">🔒 Lock door</button>
+      <div class="lockswitchwrap hidden" id="lockSwitchWrap"></div>
       <button class="btn" type="button" id="addUserBtn">＋ Add user</button>
       <button class="btn sec" type="button" id="renameLockBtn">✎ Rename lock</button>
       <button class="btn sec" type="button" id="verifyBtn">Verify connection</button>
@@ -535,6 +562,12 @@
       <span id="pinUsersLabel">PIN users (0)</span><span class="arrow" id="pinUsersArrow">▸</span>
     </button>
     <div class="users hidden" id="userList"></div>
+    <div class="expiredfolder hidden" id="expiredFolder">
+      <button class="pintoggle" type="button" id="expiredFolderToggle" aria-expanded="false">
+        <span id="expiredFolderLabel">Expired / Overstayed (0)</span><span class="arrow" id="expiredFolderArrow">▸</span>
+      </button>
+      <div class="users hidden" id="expiredUserList"></div>
+    </div>
     <div class="activity" id="lockActivity"></div>
   </section>
 
@@ -681,6 +714,17 @@
         <button class="btn block" type="submit">Save</button>
       </div>
       <button class="btn sec block" type="button" id="smtpTestBtn">Send test email to me</button>
+    </form>
+    <form id="slotPoolForm" class="slotpoolsec">
+      <h3>Slot pool</h3>
+      <p class="sub">Managed PIN slots per lock, 10–50 (default 20). If Home Assistant reports a slot pool for a lock, that is used instead of this setting.</p>
+      <label for="slotPoolLock">Property lock</label>
+      <select class="field" id="slotPoolLock"></select>
+      <label for="slotPoolValue">Slot pool (10–50)</label>
+      <input class="field" id="slotPoolValue" type="number" min="10" max="50" step="1" value="20" required>
+      <p class="sub" id="slotPoolState"></p>
+      <div class="err" id="slotPoolErr"></div>
+      <button class="btn block" type="submit" id="slotPoolSaveBtn">Save slot pool</button>
     </form>
   </div>
 </div>
@@ -921,6 +965,9 @@ let lastCommandDetail = "";
 let doorAction = "unlock";
 let unassignedDevices = [];   /* admin: hub devices not on a property */
 let pinUsersOpen = false;
+let expiredFolderOpen = false;
+let slotPoolLocks = [];      /* admin Settings: per-lock slot pool */
+let doorTarget = null;       /* {property, lock} for the lock switch */
 let roomTarget = null;        /* room being renamed, null = adding */
 let renameDeviceTarget = null;
 let currentDeviceId = null;   /* device open in the detail sheet */
@@ -953,23 +1000,87 @@ function isDummyUser(u){
     || cs === "randomized" || cs === "dummy";
 }
 function isExpiredUser(u){
-  if(!u) return false;
-  if(isDummyUser(u)) return true;
+  if(!u || isDummyUser(u)) return false;
   const st = String(u.status || "").toLowerCase();
   if(u.expired === true || st === "expired" || st === "removed") return true;
   const end = userEndMs(u);
   return ["temporary","one_time"].includes(String(u.access_type || "").toLowerCase())
     && end != null && end <= Date.now();
 }
+/* Pending cleanup = hub explicitly says cleanup failed / is still
+   owed, so the old PIN may still work: red, always in the main list. */
 function isPendingCleanup(u){
-  return isExpiredUser(u)
-    || String((u && u.cleanup_status) || "").toLowerCase() === "pending_cleanup";
+  if(!u || isDummyUser(u)) return false;
+  return String(u.status || "").toLowerCase() === "pending_cleanup"
+    || String(u.cleanup_status || "").toLowerCase() === "pending_cleanup";
 }
 function isActiveUser(u){
   return !!u && !isDummyUser(u) && !isExpiredUser(u) && u.active !== false;
 }
 const activeUsersOf = l => usersOf(l).filter(isActiveUser);
 const expiredUsersOf = l => usersOf(l).filter(u => !isActiveUser(u));
+/* Checkout-day logic in Europe/London: an expired temporary user
+   stays in the main list (red, Not active) on the day access ends,
+   then moves to the collapsed Expired / Overstayed folder the next
+   London day. Dummy/inactive users live in the folder; pending
+   cleanup never does. */
+function londonDateKey(ms){
+  try{
+    const parts = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London",
+      year: "numeric", month: "2-digit", day: "2-digit"}).formatToParts(new Date(ms));
+    const get = t => (parts.find(p => p.type === t) || {}).value || "";
+    return get("year") + "-" + get("month") + "-" + get("day");
+  }catch(e){
+    const d = new Date(ms);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+      + "-" + String(d.getDate()).padStart(2, "0");
+  }
+}
+function userExpiryMs(u){
+  const end = userEndMs(u);
+  if(end != null) return end;
+  return userEndMs({end: u && u.expired_at});
+}
+function isFolderUser(u, nowMs){
+  if(!u) return false;
+  if(isDummyUser(u)) return true;
+  if(isPendingCleanup(u)) return false;
+  if(isExpiredUser(u)){
+    const end = userExpiryMs(u);
+    if(end == null) return false; /* unknown end: keep visible */
+    return londonDateKey(end) < londonDateKey(nowMs == null ? Date.now() : nowMs);
+  }
+  return u.active === false
+    || String(u.status || "").toLowerCase() === "removed";
+}
+const mainUsersOf = l => usersOf(l).filter(u => !isFolderUser(u));
+const folderUsersOf = l => usersOf(l).filter(u => isFolderUser(u));
+/* Slot pool: HA-reported pool wins, then admin server setting,
+   then default 20. Dummy slots are reusable, not counted as used. */
+const CAPACITY_NOTE = "Lock capacity: model dependent, commonly 150-250 passcodes (exact model not confirmed)";
+function poolInt(v, min, max){
+  if(v == null || v === "" || typeof v === "boolean") return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+function slotPoolOf(l){
+  const users = usersOf(l);
+  const reported = poolInt(l && l.slot_pool, 1, 1000);
+  const setting = poolInt(l && l.slot_pool_setting, 10, 50);
+  const pool = reported != null ? reported : (setting != null ? setting : 20);
+  let used = poolInt(l && l.slots_used_count, 0, 100000);
+  if(used == null) used = users.filter(u => !isDummyUser(u)
+    && String(u.status || "").toLowerCase() !== "removed").length;
+  let free = reported != null ? poolInt(l && l.slots_free, 0, 100000) : null;
+  if(free == null) free = Math.max(0, pool - used);
+  let dummy = poolInt(l && l.dummy_count, 0, 100000);
+  if(dummy == null) dummy = users.filter(isDummyUser).length;
+  let expired = poolInt(l && l.expired_count, 0, 100000);
+  if(expired == null) expired = users.filter(u => isExpiredUser(u)).length;
+  return {pool, used, free, dummy, expired,
+    source: reported != null ? "ha" : (setting != null ? "server" : "default"),
+    capacityNote: (l && l.capacity_note) || CAPACITY_NOTE};
+}
 /* Dummy PIN length wording by lock type: Yale max 10, TTLock max 9.
    The dummy PIN itself is never shown anywhere. */
 function dummyPinText(l){
@@ -977,6 +1088,77 @@ function dummyPinText(l){
   if(t === "yale_zwave") return "random 10-digit PIN nobody knows";
   if(t === "ttlock") return "random 9-digit PIN nobody knows";
   return "random PIN nobody knows";
+}
+/* One sliding lock switch (tile + lock page) replacing the old
+   Unlock/Lock buttons. Thumb side = current locked/unlocked state
+   from lock_state (auto-relock shows on refresh/poll re-render).
+   Slide or tap the other side -> same confirm modal + step-up +
+   existing unlock/lock command. Residents get no switch. */
+function lockStateOf(l){
+  const st = String((l && l.lock_state) || "").toLowerCase();
+  return ["locked","unlocked","jammed"].includes(st) ? st : "unknown";
+}
+function lockSwitchHtml(l, p, lockIndex){
+  if(!canManageKeys()) return "";
+  const canUnlock = hasCap(l, "unlock"), canLock = hasCap(l, "lock");
+  if(!canUnlock && !canLock) return "";
+  const state = lockStateOf(l);
+  const online = hubOnline(p) && l.online !== false;
+  const dis = action => (!online || (action === "unlock" ? !canUnlock : !canLock))
+    ? " disabled" : "";
+  return '<div class="lockswitch is-' + state + '" data-lock-switch="' + lockIndex +
+    '" role="group" aria-label="' + esc(lockLabel(l)) + ' lock switch, currently ' +
+    esc(state) + '. Slide or tap a side to lock or unlock.">' +
+    '<span class="lsw-thumb" aria-hidden="true"></span>' +
+    '<button class="lsw-side" type="button" data-door-action="lock" aria-pressed="' +
+      (state === "locked" ? "true" : "false") + '"' + dis("lock") + '>🔒 Locked</button>' +
+    '<button class="lsw-side" type="button" data-door-action="unlock" aria-pressed="' +
+      (state === "unlocked" ? "true" : "false") + '"' + dis("unlock") + '>🔓 Unlocked</button>' +
+    '</div>';
+}
+function bindLockSwitches(container, property){
+  if(!container) return;
+  container.querySelectorAll("[data-lock-switch]").forEach(sw => {
+    const lock = locksOf(property)[Number(sw.dataset.lockSwitch)];
+    if(!lock) return;
+    sw.querySelectorAll("[data-door-action]").forEach(btn =>
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if(sw.dataset.slideHandled
+            && Date.now() - Number(sw.dataset.slideHandled) < 400) return;
+        askDoor(btn.dataset.doorAction, property, lock);
+      }));
+    let startX = null;
+    sw.addEventListener("pointerdown", e => {
+      startX = e.clientX;
+      sw.classList.add("dragging");
+      try{ sw.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    sw.addEventListener("pointermove", e => {
+      if(startX == null) return;
+      const thumb = sw.querySelector(".lsw-thumb");
+      const base = lockStateOf(lock) === "unlocked" ? 100
+        : lockStateOf(lock) === "locked" ? 0 : 50;
+      const pct = Math.max(0, Math.min(100,
+        base + (e.clientX - startX) / Math.max(1, sw.clientWidth / 2) * 100));
+      if(thumb) thumb.style.transform = "translateX(" + pct + "%)";
+    });
+    const finish = e => {
+      if(startX == null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      sw.classList.remove("dragging");
+      const thumb = sw.querySelector(".lsw-thumb");
+      if(thumb) thumb.style.transform = "";
+      if(Math.abs(dx) >= 24){
+        sw.dataset.slideHandled = String(Date.now());
+        e.preventDefault(); e.stopPropagation();
+        askDoor(dx > 0 ? "unlock" : "lock", property, lock);
+      }
+    };
+    sw.addEventListener("pointerup", finish);
+    sw.addEventListener("pointercancel", finish);
+  });
 }
 const lockLabel = l => (l && (l.unit_label || l.lock_name)) || "Lock";
 const capsOf = l => (l && Array.isArray(l.capabilities)) ? l.capabilities
@@ -1557,6 +1739,7 @@ function lockTileHtml(l, i){
     (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
     '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
     (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
+    lockSwitchHtml(l, p, i) +
     (canEditRooms()
       ? '<div class="cardfoot"><select class="mini" data-lock-room="' + i +
         '" aria-label="Room for ' + esc(lockLabel(l)) + '">' + roomOptions(l.room_id) + '</select></div>'
@@ -1798,6 +1981,7 @@ function renderProperty(){
 }
 function bindPropertyCards(){
   const body = $("lockBody");
+  bindLockSwitches(body, currentProperty);
   body.querySelectorAll("[data-lock]").forEach(el => {
     const open = e => {
       if(e.target.closest("button,select,input,a")) return;
@@ -1844,6 +2028,7 @@ function bindPropertyCards(){
 /* ---------- Lock -> users ---------- */
 function openLock(index){
   pinUsersOpen = false;
+  expiredFolderOpen = false;
   currentLock = locksOf(currentProperty)[index];
   renderLock();
   show("lock");
@@ -1862,8 +2047,13 @@ function renderLock(){
   if(expiredUsersOf(l).length) bits.push(expiredUsersOf(l).length + " inactive");
   $("lockSub").textContent = bits.join(" · ") + (l.last_error ? " · Last error: " + l.last_error : "");
   const manage = canManageKeys();
-  $("unlockBtn").classList.toggle("hidden", !(manage && hasCap(l, "unlock")));
-  $("lockDoorBtn").classList.toggle("hidden", !(manage && hasCap(l, "lock")));
+  const switchHtml = lockSwitchHtml(l, p, locksOf(p).indexOf(l));
+  $("lockSwitchWrap").innerHTML = switchHtml
+    ? switchHtml + '<div class="lockswitchstate">Currently ' +
+      esc(lockStateOf(l)) + ' — slide or tap a side to change</div>'
+    : "";
+  $("lockSwitchWrap").classList.toggle("hidden", !switchHtml);
+  bindLockSwitches($("lockSwitchWrap"), p);
   $("addUserBtn").classList.toggle("hidden", !(manage && hasCap(l, "pin_users")));
   $("verifyBtn").classList.toggle("hidden", !manage);
   $("refreshBtn").classList.toggle("hidden", !manage);
@@ -1889,6 +2079,8 @@ function renderLock(){
     detail("PIN users", String(activeUsersOf(l).length),
            expiredUsersOf(l).length
              ? expiredUsersOf(l).length + " inactive · expired/dummy" : "") +
+    detail("Slots", slotPoolOf(l).used + " used · " + slotPoolOf(l).free + " free",
+           "Pool " + slotPoolOf(l).pool + " · " + slotPoolOf(l).capacityNote) +
     detail("Last unlocked by", l.last_unlocked_by || "—",
            l.last_unlocked_at ? fmtWhen(l.last_unlocked_at) : "") +
     detail("Last activity",
@@ -1898,12 +2090,22 @@ function renderLock(){
   const users = usersOf(l);
   const activeCount = activeUsersOf(l).length;
   const expiredCount = expiredUsersOf(l).length;
+  const entries = users.map((u, i) => ({u, i}));
+  const mainEntries = entries.filter(x => !isFolderUser(x.u));
+  const folderEntries = entries.filter(x => isFolderUser(x.u));
   $("pinUsersLabel").textContent = "PIN users (" + activeCount + " active"
     + (expiredCount ? " · " + expiredCount + " inactive" : "") + ")";
   $("pinUsersArrow").textContent = pinUsersOpen ? "▾" : "▸";
   $("pinUsersToggle").setAttribute("aria-expanded", pinUsersOpen ? "true" : "false");
   $("userList").classList.toggle("hidden", !pinUsersOpen);
-  $("userList").innerHTML = users.length ? users.map((u, i) => {
+  $("expiredFolder").classList.toggle("hidden", !pinUsersOpen || !folderEntries.length);
+  $("expiredFolderLabel").textContent =
+    "Expired / Overstayed (" + folderEntries.length + ")";
+  $("expiredFolderArrow").textContent = expiredFolderOpen ? "▾" : "▸";
+  $("expiredFolderToggle").setAttribute(
+    "aria-expanded", expiredFolderOpen ? "true" : "false");
+  $("expiredUserList").classList.toggle("hidden", !expiredFolderOpen);
+  const userRow = ({u, i}) => {
     const dummy = isDummyUser(u);
     const expired = isExpiredUser(u);
     const pendingCleanup = isPendingCleanup(u);
@@ -1914,19 +2116,21 @@ function renderLock(){
     if(dummy) meta.push(
       "Dummy/fake user — PIN changed to a " + dummyPinText(l)
       + "; slot reusable, next user overwrites it");
-    else if(expired) meta.push(
-      "Inactive — cleanup pending, PIN may still work until the lock confirms removal");
-    else if(pendingCleanup)
-      meta.push("Cleanup pending — PIN may still work until the lock confirms removal");
+    else if(pendingCleanup) meta.push(
+      "Not active — cleanup pending, PIN may still work until the lock confirms removal");
+    else if(expired) meta.push("Not active — access has ended");
     const badge = dummy
       ? '<span class="expired">Dummy · Inactive</span>'
-      : expired
-        ? '<span class="expired">Expired · Pending cleanup</span>'
-        : pendingCleanup
-          ? '<span class="cleanup">Pending cleanup</span>'
+      : pendingCleanup
+        ? '<span class="expired">'
+          + (expired ? "Expired · Pending cleanup" : "Pending cleanup · Not active")
+          + '</span>'
+        : expired
+          ? '<span class="expired">Expired · Not active</span>'
           : '<span class="' + (u.verified ? "verified" : "pending") + '">'
             + (u.verified ? "✓ Verified" : "Pending") + '</span>';
-    return '<div class="user' + (expired ? " is-expired" : "") + '">' +
+    return '<div class="user' + ((expired || dummy) ? " is-expired" : "")
+      + (pendingCleanup ? " is-pending" : "") + '">' +
       '<div class="avatar">' + esc(String(u.name || "?").trim().charAt(0).toUpperCase() || "?") + '</div>' +
       '<div class="who"><b>' + esc(dummy ? "Dummy user" : u.name) + '</b><span>' + esc(meta.join(" · ")) + '</span></div>' +
       badge +
@@ -1934,19 +2138,28 @@ function renderLock(){
         ? '<button class="del" type="button" data-delete="' + i + '">'
           + (dummy ? "Remove slot" : expired ? "Remove now" : "Remove")
           + '</button>' : "") + '</div>';
-  }).join("")
-  : '<div class="empty">No users yet.' + (canManageKeys()
-      ? '<br>Tap <b>Add user</b> to create the first PIN.'
-      : '<br>The owner has not added a key yet.') + '</div>';
-  $("userList").querySelectorAll("[data-delete]").forEach(el =>
-    el.addEventListener("click", () => askDelete(Number(el.dataset.delete))));
+  };
+  $("userList").innerHTML = mainEntries.length ? mainEntries.map(userRow).join("")
+  : '<div class="empty">' + (users.length ? "No active users." : "No users yet.")
+      + (canManageKeys()
+        ? '<br>Tap <b>Add user</b> to create the first PIN.'
+        : '<br>The owner has not added a key yet.') + '</div>';
+  $("expiredUserList").innerHTML = folderEntries.map(userRow).join("");
+  [$("userList"), $("expiredUserList")].forEach(list =>
+    list.querySelectorAll("[data-delete]").forEach(el =>
+      el.addEventListener("click", () => askDelete(Number(el.dataset.delete)))));
 }
 $("backToProperty").addEventListener("click", () => { renderProperty(); show("property"); });
 $("pinUsersToggle").addEventListener("click", () => {
   pinUsersOpen = !pinUsersOpen;
-  $("pinUsersArrow").textContent = pinUsersOpen ? "▾" : "▸";
-  $("pinUsersToggle").setAttribute("aria-expanded", pinUsersOpen ? "true" : "false");
-  $("userList").classList.toggle("hidden", !pinUsersOpen);
+  if(currentLock) renderLock();
+});
+$("expiredFolderToggle").addEventListener("click", () => {
+  expiredFolderOpen = !expiredFolderOpen;
+  $("expiredFolderArrow").textContent = expiredFolderOpen ? "▾" : "▸";
+  $("expiredFolderToggle").setAttribute(
+    "aria-expanded", expiredFolderOpen ? "true" : "false");
+  $("expiredUserList").classList.toggle("hidden", !expiredFolderOpen);
 });
 
 /* ---------- Lock commands (queued to the hub, then polled) ---------- */
@@ -2136,13 +2349,22 @@ function doorStepUp(){
     return (me && me.totp_enabled) ? "totp" : "totp_not_enrolled";
   return "none";
 }
-function askDoor(action){
+function askDoor(action, property, lock){
   if(!canManageKeys()){ toast("Tenants cannot unlock from here. Ask the owner."); return; }
+  doorTarget = {property: property || currentProperty,
+                lock: lock || currentLock};
+  if(!doorTarget.property || !doorTarget.lock) return;
+  const state = lockStateOf(doorTarget.lock);
+  if((action === "lock" && state === "locked")
+      || (action === "unlock" && state === "unlocked")){
+    toast(lockLabel(doorTarget.lock) + " is already " + state);
+    return;
+  }
   doorAction = action;
-  const label = lockLabel(currentLock);
+  const label = lockLabel(doorTarget.lock);
   const stepUp = doorStepUp();
   $("unlockTitle").textContent = (action === "unlock" ? "Unlock " : "Lock ") + label + " door now?";
-  $("unlockSub").textContent = (currentProperty.name || "") + " · " + label +
+  $("unlockSub").textContent = (doorTarget.property.name || "") + " · " + label +
     (action === "unlock"
       ? " — the door will open straight away. This is recorded."
       : " — the door will lock straight away. This is recorded.")
@@ -2173,8 +2395,6 @@ function askDoor(action){
   openModal("unlockModal");
   if(stepUp === "totp") $("unlockCode").focus();
 }
-$("unlockBtn").addEventListener("click", () => askDoor("unlock"));
-$("lockDoorBtn").addEventListener("click", () => askDoor("lock"));
 $("unlockForm").addEventListener("submit", async e => {
   e.preventDefault();
   const stepUp = doorStepUp();
@@ -2191,14 +2411,18 @@ $("unlockForm").addEventListener("submit", async e => {
   if(stepUp === "admin_confirm" && !$("unlockConfirm").checked){
     $("unlockErr").textContent = "Tick the box to confirm."; return;
   }
-  const payload = Object.assign(lockCommandBase(), {
+  const target = doorTarget || {property: currentProperty, lock: currentLock};
+  const payload = {
+    property_id: target.property.id, lock_mac: target.lock.lock_mac,
     type: doorAction, confirm: true,
-    totp_code: stepUp === "totp" ? $("unlockCode").value.trim() : null});
+    totp_code: stepUp === "totp" ? $("unlockCode").value.trim() : null};
   closeModal("unlockModal");
   const ok = await runCommand(payload,
-    (doorAction === "unlock" ? "Unlocking " : "Locking ") + lockLabel(currentLock),
-    (currentProperty.name || "") + " · " + lockLabel(currentLock));
-  if(ok) toast(lockLabel(currentLock) + (doorAction === "unlock" ? " unlocked" : " locked"));
+    (doorAction === "unlock" ? "Unlocking " : "Locking ") + lockLabel(target.lock),
+    (target.property.name || "") + " · " + lockLabel(target.lock));
+  /* runCommand refreshes properties, so the switch thumb re-renders
+     from the reported lock_state (incl. later auto-relock on poll). */
+  if(ok) toast(lockLabel(target.lock) + (doorAction === "unlock" ? " unlocked" : " locked"));
 });
 
 /* Rename lock (Admin/Client) */
@@ -2515,7 +2739,52 @@ async function openAddProperty(){
 }
 $("addPropertyBtn").addEventListener("click", openAddProperty);
 
-/* ---------- Settings: email (admin) ---------- */
+/* ---------- Settings: email + slot pool (admin) ---------- */
+function renderSlotPoolSettings(){
+  const sel = $("slotPoolLock");
+  sel.innerHTML = slotPoolLocks.length
+    ? slotPoolLocks.map((l, i) => '<option value="' + i + '">' +
+        esc((l.property_name || "Property") + " — " + (l.lock_name || l.lock_mac) +
+          " · pool " + l.slot_pool + " (" + l.slot_pool_source + ")") +
+        '</option>').join("")
+    : '<option value="">No property locks yet</option>';
+  $("slotPoolSaveBtn").disabled = !slotPoolLocks.length;
+  updateSlotPoolState();
+}
+function updateSlotPoolState(){
+  const l = slotPoolLocks[Number($("slotPoolLock").value)];
+  if(!l){ $("slotPoolState").textContent = ""; return; }
+  $("slotPoolValue").value = l.slot_pool_setting != null
+    ? l.slot_pool_setting : l.slot_pool;
+  $("slotPoolState").textContent =
+    "Now: pool " + l.slot_pool + " from " +
+    (l.slot_pool_source === "ha" ? "Home Assistant"
+      : l.slot_pool_source === "server" ? "this setting" : "default") +
+    " · " + l.slots_used_count + " used · " + l.slots_free + " free. " +
+    (l.capacity_note || CAPACITY_NOTE);
+}
+$("slotPoolLock").addEventListener("change", updateSlotPoolState);
+$("slotPoolForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("slotPoolErr").textContent = "";
+  const l = slotPoolLocks[Number($("slotPoolLock").value)];
+  if(!l){ $("slotPoolErr").textContent = "Choose a property lock first."; return; }
+  const pool = Number($("slotPoolValue").value);
+  if(!Number.isInteger(pool) || pool < 10 || pool > 50){
+    $("slotPoolErr").textContent = "Slot pool must be a whole number between 10 and 50.";
+    return;
+  }
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/settings/slot-pool", {method: "POST", body: {
+      property_id: l.property_id, lock_mac: l.lock_mac, slot_pool: pool}});
+    slotPoolLocks = Array.isArray(data.locks) ? data.locks : slotPoolLocks;
+    renderSlotPoolSettings();
+    await refreshProperties();
+    toast("Slot pool saved: " + pool + " for " + (l.lock_name || l.lock_mac));
+  }catch(err){ $("slotPoolErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
 $("settingsBtn").addEventListener("click", async () => {
   $("settingsErr").textContent = "";
   $("smtpPassword").value = "";
@@ -2529,6 +2798,9 @@ $("settingsBtn").addEventListener("click", async () => {
       ? "Password is saved. Leave blank to keep it, or type a new one."
       : "No password saved yet — invites will show the temporary password instead of emailing it, and unlock alerts cannot be emailed.";
     $("unlockAlerts").checked = cfg.unlock_alerts !== false;
+    const poolCfg = await api("/web/settings/slot-pool");
+    slotPoolLocks = Array.isArray(poolCfg.locks) ? poolCfg.locks : [];
+    renderSlotPoolSettings();
   }catch(err){ $("settingsErr").textContent = err.message; }
   openModal("settingsModal");
 });
@@ -2838,6 +3110,14 @@ document.querySelectorAll("[data-go]").forEach(el =>
     if(el.dataset.go === "dashboard") renderDashboard();
     show(el.dataset.go);
   }));
+
+/* Poll so lock_state changes (incl. auto-relock) move the switch
+   thumb without a manual refresh; never while a modal is open. */
+setInterval(() => {
+  if(!me || !["property","lock"].includes(currentView)) return;
+  if(document.querySelector(".overlay:not(.hidden)")) return;
+  refreshProperties().catch(() => {});
+}, 30000);
 
 init();
 </script>
