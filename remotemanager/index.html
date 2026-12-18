@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SREX Remote Manager — TTLock Users</title>
+<meta name="description" content="SREX TTLock-user Manager: manage keypad users on your TTLock locks securely.">
+<style>
+:root{
+  --bg:#050505; --bg2:#0a0b0d; --card:#101113; --card2:#0b0c0e;
+  --line:rgba(255,255,255,.13); --text:#f4f4f4; --muted:#a8abb1; --cyan:#f5a900;
+  --cyan2:#f5a900; --accent2:#ffbf32; --ok:#2ecc8f; --warn:#ffb84d; --bad:#ff6b6b;
+  --radius:22px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;line-height:1.6;
+  background:radial-gradient(circle at 78% 8%,rgba(245,169,0,.08),transparent 27%),linear-gradient(180deg,#050505,#08090a);
+  color:var(--text);min-height:100vh}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+header{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:32px;min-height:88px;padding:10px max(20px,calc((100% - 1240px)/2));border-bottom:1px solid rgba(255,255,255,.08);background:rgba(5,5,5,.9);backdrop-filter:blur(16px);flex-wrap:wrap}
+.brand{display:inline-flex;flex-direction:column;line-height:1;flex-shrink:0;align-items:flex-start;text-decoration:none;color:var(--text)}
+.brand-logo{display:block;height:54px;width:auto;object-fit:contain}
+.brand small{font-family:Rajdhani,sans-serif;margin-top:6px;color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase}
+.main-nav{margin-left:auto;display:flex;align-items:center;gap:28px}
+.main-nav a{color:#ddd;text-transform:uppercase;font-size:13px;text-decoration:none;padding:8px 0;border-bottom:2px solid transparent}
+.main-nav a:hover,.main-nav a.active{border-bottom-color:var(--cyan)}
+.tag{color:var(--muted);font-size:.9rem}
+.demo-badge{margin-left:auto;background:#3a2a05;color:var(--warn);
+  border:1px solid var(--warn);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700}
+main{width:min(calc(100% - 40px),1240px);margin:0 auto;padding:28px 0 40px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008));border:1px solid var(--line);border-radius:18px;
+  padding:26px;margin-bottom:18px;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+h1{font-size:clamp(34px,4vw,52px);letter-spacing:-1.8px;text-transform:uppercase;margin:.2em 0} h2{font-size:1.35rem;margin:.2em 0 .6em} h1,h2{line-height:1.12}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+label{display:block;margin:12px 0 5px;font-weight:600}
+input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--text);font:inherit}
+.btn{min-height:48px;background:var(--cyan);color:#070707;border:1px solid var(--cyan);border-radius:10px;
+  padding:0 24px;font-weight:700;text-transform:uppercase;font-size:13px;transition:.25s}
+.btn:hover{background:var(--accent2);transform:translateY(-2px)}
+.btn.secondary{background:transparent;border:1px solid var(--cyan);color:var(--cyan)}
+.btn.secondary:hover{background:var(--cyan);color:#070707}
+.btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);padding:7px 13px}
+.btn.small{padding:8px 13px;font-size:.9rem}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.lock-card{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;text-align:left;color:var(--text);width:100%}
+.lock-card:hover{border-color:rgba(245,169,0,.58);background:linear-gradient(180deg,rgba(245,169,0,.08),rgba(255,255,255,.008))}
+.lock-card[aria-pressed="true"]{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan) inset}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.pill.ok{background:rgba(46,204,143,.15);color:var(--ok)}
+.pill.warn{background:rgba(255,184,77,.15);color:var(--warn)}
+.pill.bad{background:rgba(255,107,107,.15);color:var(--bad)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:.85rem}
+.pin-wrap{position:relative}
+.pin-wrap input{padding-right:84px}
+.pin-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  background:transparent;border:1px solid var(--line);color:var(--cyan);
+  border-radius:7px;padding:5px 10px;font-size:.85rem}
+.hidden{display:none!important}
+.rolebar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rolebar button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:700}.rolebar button[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan);color:#070707}.totp{font-size:1.5rem;letter-spacing:.45em;text-align:center}
+.notice{border-left:4px solid var(--cyan);background:rgba(245,169,0,.08);
+  padding:12px 14px;border-radius:8px;margin:14px 0}
+.notice.warn{border-color:var(--warn);background:rgba(255,184,77,.08)}
+ul.activity{list-style:none;margin:0;padding:0}
+ul.activity li{padding:9px 0;border-bottom:1px solid var(--line)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;max-width:420px;width:calc(100% - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:.85rem}
+@media (max-width:640px){ th:nth-child(3),td:nth-child(3){display:none} main{padding:12px} }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../index.html" aria-label="SREX Solutions home">
+    <img class="brand-logo" src="../assets/srex-solutions-logo.webp" alt="SREX Solutions">
+    <small>Smart Building Solutions</small>
+  </a>
+  <nav class="main-nav" aria-label="Main">
+    <a href="../index.html">Home</a>
+    <a href="../products.html">Products</a>
+    <a href="../projects.html">Projects</a>
+    <a href="./" class="active" aria-current="page">Remote Manager</a>
+    <a href="../contact.html">Contact</a>
+  </nav>
+  <span class="demo-badge" id="modeBadge">PREVIEW · DEMO DATA</span>
+</header>
+
+<main>
+  <!-- LOGIN: credentials, then Google Authenticator TOTP (mock) -->
+  <section id="loginView" class="card" aria-labelledby="loginTitle" style="max-width:460px;margin:40px auto">
+    <h1 id="loginTitle">Sign in</h1>
+    <p class="muted">Use your own SREX account. Two-factor authentication with
+    <strong>Google Authenticator</strong> is required for administrators, property owners and agents.</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required placeholder="you@example.co.uk">
+      <label for="password">Password</label>
+      <div class="pin-wrap">
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="button" class="pin-toggle" data-toggle="password" aria-pressed="false">Show</button>
+      </div>
+      <p><button class="btn" type="submit" style="width:100%">Continue</button></p>
+      <p class="small muted">Preview only: any email/password continues to the demo two-factor step. No real login or API call happens.</p>
+    </form>
+    <form id="totpForm" class="hidden">
+      <div class="notice"><strong>Two-factor authentication</strong><br>
+      Open <strong>Google Authenticator</strong> on your phone and enter the 6-digit code for SREX Remote Manager.</div>
+      <label for="totp">6-digit code</label>
+      <input id="totp" class="totp" inputmode="numeric" autocomplete="one-time-code"
+             pattern="[0-9]{6}" maxlength="6" required placeholder="123456" aria-describedby="totpHelp">
+      <p class="small muted" id="totpHelp">Demo: enter any 6 digits. In production, recovery codes can be used if the phone is lost.</p>
+      <p><button class="btn" type="submit" style="width:100%">Verify and sign in</button></p>
+      <p><button class="btn secondary" type="button" id="totpBack" style="width:100%">Back</button></p>
+    </form>
+  </section>
+
+  <!-- DASHBOARD -->
+  <div id="appView" class="hidden">
+    <div class="row" style="justify-content:space-between">
+      <h1 id="appTitle">Properties</h1>
+      <button class="btn secondary small" id="logoutBtn" type="button">Sign out</button>
+    </div>
+    <p class="muted" id="hubStatus" role="status"></p>
+    <section class="card" aria-labelledby="roleTitle">
+      <h2 id="roleTitle">Demo role switcher</h2>
+      <p class="muted small" id="scopeText"></p>
+      <div class="rolebar" role="group" aria-label="Preview as role">
+        <button type="button" data-role="admin">Administrator</button>
+        <button type="button" data-role="owner">Property owner</button>
+        <button type="button" data-role="agent">Agent</button>
+        <button type="button" data-role="resident">Resident</button>
+      </div>
+      <p class="small muted">Demo only. In production the role and scope come from the signed-in account membership and are enforced by the server on every request.</p>
+    </section>
+    <section id="adminPanel" class="card hidden" aria-labelledby="adminTitle"></section>
+    <section aria-labelledby="propertiesTitle">
+      <h2 id="propertiesTitle">Properties in your scope</h2>
+      <div class="grid" id="propertyGrid"></div>
+    </section>
+    <h2 id="locksHeading" style="margin-top:22px">Locks</h2>
+
+    <section aria-labelledby="locksTitle">
+      <h2 id="locksTitle" class="hidden">Locks</h2>
+      <div class="grid" id="lockGrid"></div>
+    </section>
+
+    <section class="card" id="lockDetail" aria-labelledby="detailTitle"></section>
+
+    <section class="card" aria-labelledby="addTitle">
+      <h2 id="addTitle">Add user</h2>
+      <p class="muted small">The PIN is the new user's keypad PIN. It is sent once over the secure tunnel,
+      never shown again and never logged. There is no admin passcode to enter.</p>
+      <form id="addForm">
+        <div class="grid">
+          <div>
+            <label for="addLock">Lock</label>
+            <select id="addLock" required></select>
+          </div>
+          <div>
+            <label for="addName">User name</label>
+            <input id="addName" required maxlength="40" placeholder="e.g. Guest Room 3">
+          </div>
+          <div>
+            <label for="addPin">New user's PIN (4–9 digits)</label>
+            <div class="pin-wrap">
+              <input id="addPin" type="password" inputmode="numeric" pattern="[0-9]{4,9}"
+                     required autocomplete="off" aria-describedby="pinHelp">
+              <button type="button" class="pin-toggle" data-toggle="addPin" aria-pressed="false">Show</button>
+            </div>
+            <p class="small muted" id="pinHelp">Digits only. Avoid 1234-style PINs.</p>
+          </div>
+          <div>
+            <label for="addAccess">Access</label>
+            <select id="addAccess">
+              <option value="permanent">Permanent</option>
+              <option value="temporary">Temporary</option>
+            </select>
+          </div>
+          <div id="startWrap" class="hidden">
+            <label for="addStart">Start</label>
+            <input id="addStart" type="datetime-local">
+          </div>
+          <div id="endWrap" class="hidden">
+            <label for="addEnd">End</label>
+            <input id="addEnd" type="datetime-local">
+          </div>
+        </div>
+        <p class="row">
+          <button class="btn" type="submit">Add user to lock</button>
+          <button class="btn secondary" type="button" id="genPin">Generate 6-digit PIN</button>
+        </p>
+        <p id="addResult" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="activityTitle">
+      <h2 id="activityTitle">Recent activity</h2>
+      <ul class="activity" id="activityList"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="securityTitle">
+      <h2 id="securityTitle">Security</h2>
+      <ul>
+        <li><strong>Signed commands:</strong> every change is signed and expires — a replayed request cannot create PINs.</li>
+        <li><strong>PINs are write-only:</strong> never shown, listed or logged after entry; deleted from the queue once delivered.</li>
+        <li><strong>No unlock from the website:</strong> this page manages users only. Doors cannot be opened from here.</li>
+        <li><strong>Private tunnel:</strong> your Home Assistant hub dials out over a WireGuard VPN — no ports open at the property, hub never public.</li>
+        <li><strong>Accounts + 2FA:</strong> own credentials, Google Authenticator TOTP mandatory for admin/owner/agent, recovery codes, rate limiting and lockout.</li>
+        <li><strong>Scoped roles:</strong> agents see only assigned properties; residents only their own unit; server checks every request.</li>
+        <li><strong>Audit log:</strong> who changed what, when, and the result (never the PIN).</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+  <h2 id="deleteTitle">Delete user?</h2>
+  <p id="deleteText"></p>
+  <p class="muted small">Their PIN will stop working on the lock. This cannot be undone.</p>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn secondary" id="deleteCancel" type="button">Cancel</button>
+    <button class="btn danger" id="deleteConfirm" type="button" style="padding:11px 18px">Delete user</button>
+  </div>
+</dialog>
+
+<footer>SREX Solutions · Remote Manager preview — demo data only, not connected to any lock.</footer>
+
+<script>
+"use strict";
+/* Configuration: point API_BASE at the real API when deployed.
+   DEMO_MODE=true uses mock data and makes NO network calls. */
+const CONFIG = { API_BASE: "", DEMO_MODE: true };
+
+const demo = {
+  organisations: [
+    {id:"org-srex-demo", name:"SREX Demo Lettings", owner:"Olivia Owner"},
+    {id:"org-northgate", name:"Northgate Stays", owner:"Marco Owner"}
+  ],
+  customers: [
+    {name:"Laz (developer)", role:"Administrator", scope:"All organisations and properties"},
+    {name:"Olivia Owner", role:"Property owner", scope:"Earlsfield Guesthouse, Camden Apartments"},
+    {name:"Marco Owner", role:"Property owner", scope:"Richmond House"},
+    {name:"Alex Agent", role:"Agent", scope:"Earlsfield Guesthouse, Richmond House"},
+    {name:"Priya Agent", role:"Agent", scope:"Camden Apartments"},
+    {name:"Sam Resident", role:"Resident", scope:"Earlsfield Guesthouse · Room 1"}
+  ],
+  properties: [
+    {id:"prop-earlsfield", orgId:"org-srex-demo", name:"Earlsfield Guesthouse",
+     owner:"Olivia Owner", agents:["Alex Agent"], hub:"Guesthouse hub (Raspberry Pi)",
+     hubOnline:true, lastSeen:"just now"},
+    {id:"prop-camden", orgId:"org-srex-demo", name:"Camden Apartments",
+     owner:"Olivia Owner", agents:["Priya Agent"], hub:"Camden hub (Raspberry Pi)",
+     hubOnline:true, lastSeen:"2 minutes ago"},
+    {id:"prop-richmond", orgId:"org-northgate", name:"Richmond House",
+     owner:"Marco Owner", agents:["Alex Agent"], hub:"Richmond hub (Raspberry Pi)",
+     hubOnline:false, lastSeen:"26 minutes ago"}
+  ],
+  locks: [
+    {id:"lock-corridor", propertyId:"prop-earlsfield", name:"Corridor TTLock", unit:"Shared corridor", floor:"Ground floor", battery:100,
+      bluetooth:"connected", signal:-62, adminReady:true,
+      users:[
+        {slot:1,name:"Laz",access:"permanent",verified:true},
+        {slot:2,name:"Laci",access:"permanent",verified:true},
+        {slot:3,name:"Test",access:"permanent",verified:true},
+        {slot:4,name:"David",access:"permanent",verified:true},
+        {slot:5,name:"TTL60",access:"temporary",start:"18 Dec 2026 06:02",end:"25 Dec 2026 06:02",verified:true}]},
+    {id:"lock-room1", propertyId:"prop-earlsfield", name:"Room 1", unit:"Room 1", floor:"First floor", battery:87,
+      bluetooth:"connected", signal:-58, adminReady:true,
+      users:[
+        {slot:1,name:"Cleaner",access:"permanent",verified:true},
+        {slot:2,name:"Sam Resident",access:"permanent",verified:true,owner:"Sam Resident"},
+        {slot:3,name:"Sam's guest",access:"temporary",start:"20 Dec 2026 15:00",end:"22 Dec 2026 11:00",verified:true,owner:"Sam Resident",guest:true}]},
+    {id:"lock-room2", propertyId:"prop-earlsfield", name:"Room 2", unit:"Room 2", floor:"First floor", battery:41,
+      bluetooth:"weak", signal:-81, adminReady:true,
+      users:[{slot:1,name:"Cleaner",access:"permanent",verified:true}]},
+    {id:"lock-room3", propertyId:"prop-earlsfield", name:"Room 3", unit:"Room 3", floor:"Second floor", battery:96,
+      bluetooth:"offline", signal:null, adminReady:false, users:[]},
+    {id:"lock-camden-a", propertyId:"prop-camden", name:"Flat A", unit:"Flat A", floor:"Ground floor", battery:92,
+      bluetooth:"connected", signal:-55, adminReady:true,
+      users:[{slot:1,name:"Tenant A",access:"permanent",verified:true}]},
+    {id:"lock-camden-b", propertyId:"prop-camden", name:"Flat B", unit:"Flat B", floor:"First floor", battery:78,
+      bluetooth:"connected", signal:-64, adminReady:true,
+      users:[{slot:1,name:"Tenant B",access:"permanent",verified:true},
+             {slot:2,name:"Guest — booking 2091",access:"temporary",start:"21 Dec 2026 15:00",end:"23 Dec 2026 11:00",verified:true}]},
+    {id:"lock-richmond-front", propertyId:"prop-richmond", name:"Front Door", unit:"Whole house", floor:"Ground floor", battery:88,
+      bluetooth:"offline", signal:null, adminReady:true,
+      users:[{slot:1,name:"Marco Owner",access:"permanent",verified:true}]}
+  ],
+  activity: [
+    {propertyId:"prop-earlsfield", when:"18 Dec 2026 06:20", text:"TTL60 added to Corridor TTLock (temporary) — verified on lock"},
+    {propertyId:"prop-earlsfield", when:"18 Dec 2026 05:04", text:"David added to Corridor TTLock (permanent) — verified on lock"},
+    {propertyId:"prop-camden", when:"18 Dec 2026 04:40", text:"Guest PIN added to Flat B (temporary) — verified on lock"},
+    {propertyId:"prop-richmond", when:"17 Dec 2026 21:15", text:"Richmond hub went offline — commands will queue and expire"},
+    {propertyId:"prop-earlsfield", when:"17 Dec 2026 18:10", text:"Laz added to Corridor TTLock (permanent) — verified on lock"}
+  ]
+};
+
+const ROLES = {
+  admin:    {label:"Administrator / developer", person:"Laz",
+             propertyIds:["prop-earlsfield","prop-camden","prop-richmond"],
+             scope:"You see all organisations, customers, properties, locks and activity."},
+  owner:    {label:"Property owner", person:"Olivia Owner",
+             propertyIds:["prop-earlsfield","prop-camden"],
+             scope:"You see and manage only your own properties (Earlsfield + Camden). Richmond House is not visible."},
+  agent:    {label:"Agent", person:"Alex Agent",
+             propertyIds:["prop-earlsfield","prop-richmond"],
+             scope:"You see and manage only properties assigned to you (Earlsfield + Richmond). Camden Apartments is not visible."},
+  resident: {label:"Resident", person:"Sam Resident",
+             propertyIds:["prop-earlsfield"], lockIds:["lock-room1"],
+             scope:"You see only your own unit (Earlsfield · Room 1), your own access and your invited guests."}
+};
+let currentRole = "admin";
+let selectedPropertyId = "prop-earlsfield";
+let selectedLockId = "lock-corridor";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const role = () => ROLES[currentRole];
+const visibleProperties = () => demo.properties.filter(p => role().propertyIds.includes(p.id));
+const visibleLocks = () => demo.locks.filter(l =>
+  role().propertyIds.includes(l.propertyId) &&
+  (!role().lockIds || role().lockIds.includes(l.id)));
+const propertyLocks = () => visibleLocks().filter(l => l.propertyId===selectedPropertyId);
+const propertyById = id => demo.properties.find(p => p.id===id);
+const orgById = id => demo.organisations.find(o => o.id===id);
+const canManageUsers = () => currentRole!=="resident";
+const visibleUsers = lock => currentRole==="resident"
+  ? lock.users.filter(u => u.owner==="Sam Resident") : lock.users;
+const canDelete = user => canManageUsers() || (currentRole==="resident" && user.guest && user.owner==="Sam Resident");
+
+function btPill(lock){
+  if(lock.bluetooth==="connected") return '<span class="pill ok">Bluetooth connected</span>';
+  if(lock.bluetooth==="weak") return '<span class="pill warn">Bluetooth weak</span>';
+  return '<span class="pill bad">Bluetooth offline</span>';
+}
+function battPill(b){
+  const cls = b>=50?"ok":(b>=25?"warn":"bad");
+  return `<span class="pill ${cls}">Battery ${b}%</span>`;
+}
+function ensureSelection(){
+  const props = visibleProperties();
+  if(!props.some(p => p.id===selectedPropertyId)) selectedPropertyId = props[0].id;
+  const locks = propertyLocks();
+  if(!locks.some(l => l.id===selectedLockId)) selectedLockId = locks[0].id;
+}
+
+function renderScope(){
+  ensureSelection();
+  document.querySelectorAll("[data-role]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.role===currentRole)));
+  $("scopeText").innerHTML =
+    `Signed in (demo) as <strong>${esc(role().person)}</strong> · ${esc(role().label)}. ${esc(role().scope)}`;
+  const prop = propertyById(selectedPropertyId);
+  $("hubStatus").textContent = prop.hubOnline
+    ? `${prop.name}: hub online (${prop.hub}) · last seen ${prop.lastSeen} · secure tunnel connected`
+    : `${prop.name}: hub offline since ${prop.lastSeen} — changes queue and expire if not delivered.`;
+  $("locksHeading").textContent = currentRole==="resident"
+    ? "Your lock" : `Locks at ${prop.name}`;
+  const admin = $("adminPanel");
+  if(currentRole==="admin"){
+    admin.classList.remove("hidden");
+    admin.innerHTML = `<h2 id="adminTitle">Administrator overview — all customers</h2>
+      <p class="muted small">${demo.organisations.length} organisations/vendors · ${demo.properties.length} properties · ${demo.locks.length} locks</p>
+      <table><thead><tr><th>Person</th><th>Role</th><th>Scope</th></tr></thead>
+      <tbody>${demo.customers.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.role)}</td><td>${esc(c.scope)}</td></tr>`).join("")}</tbody></table>`;
+  } else admin.classList.add("hidden");
+}
+
+function renderProperties(){
+  $("propertyGrid").innerHTML = visibleProperties().map(p => {
+    const locks = visibleLocks().filter(l => l.propertyId===p.id);
+    const units = [...new Set(locks.map(l => `${l.floor} · ${l.unit}`))];
+    return `<button type="button" class="lock-card" data-property="${p.id}"
+      aria-pressed="${p.id===selectedPropertyId}" aria-label="Show ${esc(p.name)}">
+      <div style="font-weight:700;font-size:1.05rem">🏠 ${esc(p.name)}</div>
+      <div class="muted small">${esc(orgById(p.orgId).name)} · Owner: ${esc(p.owner)} · Agent: ${esc(p.agents.join(", "))}</div>
+      <div class="muted small">${units.map(esc).join(" · ")}</div>
+      <div class="row" style="margin-top:10px">
+        <span class="pill ${p.hubOnline?"ok":"bad"}">Hub ${p.hubOnline?"online":"offline"}</span>
+        <span class="pill ok">${locks.length} lock${locks.length===1?"":"s"} in your scope</span>
+      </div></button>`;
+  }).join("");
+  document.querySelectorAll("[data-property]").forEach(b =>
+    b.addEventListener("click", () => {
+      selectedPropertyId = b.dataset.property;
+      selectedLockId = propertyLocks()[0].id;
+      renderAll();
+    }));
+}
+
+function renderLocks(){
+  const locks = propertyLocks();
+  $("lockGrid").innerHTML = locks.map(l => `
+    <button type="button" class="lock-card" data-lock="${l.id}"
+      aria-pressed="${l.id===selectedLockId}" aria-label="Show ${esc(l.name)}">
+      <div style="font-weight:700;font-size:1.05rem">🔐 ${esc(l.name)}</div>
+      <div class="muted small">${esc(l.floor)} · ${esc(l.unit)} · ${visibleUsers(l).length} user${visibleUsers(l).length===1?"":"s"} visible</div>
+      <div class="row" style="margin-top:10px">${btPill(l)} ${battPill(l.battery)}</div>
+    </button>`).join("");
+  document.querySelectorAll("[data-lock]").forEach(b =>
+    b.addEventListener("click", () => { selectedLockId = b.dataset.lock; renderAll(); }));
+  $("addLock").innerHTML = visibleLocks().map(l =>
+    `<option value="${l.id}"${l.id===selectedLockId?" selected":""}>${esc(propertyById(l.propertyId).name)} — ${esc(l.name)} (${esc(l.floor)})</option>`).join("");
+  const access = $("addAccess");
+  access.querySelector('option[value="permanent"]').disabled = currentRole==="resident";
+  if(currentRole==="resident"){ access.value="temporary"; }
+  access.dispatchEvent(new Event("change"));
+  $("addTitle").textContent = currentRole==="resident" ? "Add a temporary guest PIN" : "Add user";
+}
+
+function renderDetail(){
+  const l = visibleLocks().find(x => x.id===selectedLockId);
+  const users = visibleUsers(l);
+  const rows = users.length ? users.map(u => `
+    <tr>
+      <td><strong>${esc(u.name)}</strong><div class="muted small">Slot ${u.slot}</div></td>
+      <td>${u.access==="permanent" ? "Permanent"
+          : `Temporary<div class="muted small">${esc(u.start)} → ${esc(u.end)}</div>`}</td>
+      <td>${u.verified ? '<span class="pill ok">✓ verified on lock</span>'
+                        : '<span class="pill warn">not verified</span>'}</td>
+      <td style="text-align:right">${canDelete(u) ? `
+        <button type="button" class="btn danger" data-delete="${u.slot}"
+          aria-label="Delete ${esc(u.name)} from ${esc(l.name)}">Delete</button>` : ""}</td>
+    </tr>`).join("")
+    : '<tr><td colspan="4" class="muted">No users visible to you on this lock.</td></tr>';
+  $("lockDetail").innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <h2 id="detailTitle">${esc(l.name)} <span class="muted small">· ${esc(propertyById(l.propertyId).name)} · ${esc(l.floor)} · ${esc(l.unit)}</span></h2>
+      <button type="button" class="btn secondary small" id="verifyBtn">Verify connection</button>
+    </div>
+    <p class="row">${btPill(l)} ${battPill(l.battery)}
+      ${l.signal!==null?`<span class="pill ok">Signal ${l.signal} dBm</span>`:""}
+      ${l.adminReady?'<span class="pill ok">Admin ready — no passcode to enter</span>'
+                    :'<span class="pill bad">Admin not ready</span>'}</p>
+    <p id="verifyResult" role="status" aria-live="polite"></p>
+    <h3>${currentRole==="resident" ? "Your access and guests" : "Users on this lock"}</h3>
+    <table>
+      <thead><tr><th>User</th><th>Access</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  $("verifyBtn").addEventListener("click", () => {
+    const r = $("verifyResult");
+    r.textContent = "Verifying…";
+    setTimeout(() => {
+      r.innerHTML = l.bluetooth==="offline"
+        ? '<span class="notice warn" style="display:block">Lock not reachable over Bluetooth. Check the floor gateway/proxy is powered and near the lock. This is a range problem, not a passcode problem.</span>'
+        : `<span class="notice" style="display:block">Connection OK — Bluetooth reachable, admin ready, ${users.length} user(s) visible to you.</span>`;
+      addActivity(l.propertyId, `Connection verified for ${l.name} — ${l.bluetooth==="offline"?"not reachable":`admin ready, ${users.length} users visible`}`);
+    }, 700);
+  });
+  document.querySelectorAll("[data-delete]").forEach(b =>
+    b.addEventListener("click", () => askDelete(l, Number(b.dataset.delete))));
+}
+
+function renderActivity(){
+  const items = demo.activity.filter(a => role().propertyIds.includes(a.propertyId));
+  $("activityList").innerHTML = items.map(a =>
+    `<li><span class="muted small">${esc(a.when)} · ${esc(propertyById(a.propertyId).name)}</span><br>${esc(a.text)}</li>`).join("")
+    || '<li class="muted">No activity in your scope.</li>';
+}
+function addActivity(propertyId, text){
+  demo.activity.unshift({propertyId, when:new Date().toLocaleString("en-GB",
+    {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}), text});
+  renderActivity();
+}
+function renderAll(){ renderScope(); renderProperties(); renderLocks(); renderDetail(); renderActivity(); }
+
+document.querySelectorAll("[data-role]").forEach(b =>
+  b.addEventListener("click", () => { currentRole = b.dataset.role; ensureSelection(); renderAll(); }));
+
+/* Delete with confirmation */
+let pendingDelete = null;
+function askDelete(lock, slot){
+  const u = lock.users.find(x => x.slot===slot);
+  pendingDelete = {lock, slot};
+  $("deleteText").textContent = `Delete "${u.name}" (slot ${slot}) from ${lock.name}?`;
+  $("deleteDialog").showModal();
+}
+$("deleteCancel").addEventListener("click", () => $("deleteDialog").close());
+$("deleteConfirm").addEventListener("click", () => {
+  const {lock, slot} = pendingDelete;
+  const u = lock.users.find(x => x.slot===slot);
+  lock.users = lock.users.filter(x => x.slot!==slot);
+  addActivity(lock.propertyId, `${u.name} deleted from ${lock.name} by ${role().person} (${role().label})`);
+  $("deleteDialog").close();
+  renderAll();
+});
+
+/* Show/Hide toggles */
+document.querySelectorAll("[data-toggle]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const input = $(btn.dataset.toggle);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "Hide" : "Show";
+    btn.setAttribute("aria-pressed", String(show));
+    input.focus();
+  });
+});
+
+/* Add user */
+$("addAccess").addEventListener("change", e => {
+  const temp = e.target.value === "temporary";
+  $("startWrap").classList.toggle("hidden", !temp);
+  $("endWrap").classList.toggle("hidden", !temp);
+  $("addStart").required = temp; $("addEnd").required = temp;
+});
+$("genPin").addEventListener("click", () => {
+  const pin = String(Math.floor(100000 + Math.random()*900000));
+  const input = $("addPin");
+  input.value = pin; input.type = "text";
+  const btn = document.querySelector('[data-toggle="addPin"]');
+  btn.textContent = "Hide"; btn.setAttribute("aria-pressed","true");
+  $("addResult").textContent = "Generated PIN shown once — give it to the user now, it will not be shown again.";
+});
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const lock = visibleLocks().find(x => x.id === $("addLock").value);
+  if(!lock) return;
+  const name = $("addName").value.trim();
+  const access = currentRole==="resident" ? "temporary" : $("addAccess").value;
+  const slot = lock.users.length ? Math.max(...lock.users.map(u=>u.slot))+1 : 1;
+  const fmt = v => v ? new Date(v).toLocaleString("en-GB",
+    {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+  lock.users.push({slot, name, access, verified: lock.bluetooth!=="offline",
+    start: fmt($("addStart").value), end: fmt($("addEnd").value),
+    owner: currentRole==="resident" ? "Sam Resident" : undefined,
+    guest: currentRole==="resident"});
+  selectedPropertyId = lock.propertyId;
+  selectedLockId = lock.id;
+  $("addPin").value = "";               /* PIN wiped from page immediately */
+  $("addResult").innerHTML = lock.bluetooth==="offline"
+    ? '<span class="notice warn" style="display:block">Queued: lock offline. The command expires if the hub cannot deliver it in time.</span>'
+    : `<span class="notice" style="display:block">${esc(name)} added to ${esc(lock.name)} (slot ${slot}) and verified on the lock. PIN not stored on this page.</span>`;
+  addActivity(lock.propertyId, `${name} added to ${lock.name} (${access}) by ${role().person}${lock.bluetooth==="offline"?" — queued, lock offline":" — verified on lock"}`);
+  e.target.reset();
+  renderAll();
+});
+
+/* Login: credentials, then Google Authenticator TOTP (mock) */
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  $("loginForm").classList.add("hidden");
+  $("totpForm").classList.remove("hidden");
+  $("totp").focus();
+});
+$("totpBack").addEventListener("click", () => {
+  $("totpForm").classList.add("hidden");
+  $("loginForm").classList.remove("hidden");
+});
+$("totpForm").addEventListener("submit", e => {
+  e.preventDefault();
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  renderAll();
+});
+$("logoutBtn").addEventListener("click", () => {
+  $("appView").classList.add("hidden");
+  $("totpForm").classList.add("hidden");
+  $("loginForm").classList.remove("hidden");
+  $("loginView").classList.remove("hidden");
+});
+if(!CONFIG.DEMO_MODE) $("modeBadge").textContent = "LIVE";
+</script>
+</body>
+</html>
