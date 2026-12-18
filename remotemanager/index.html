@@ -358,7 +358,7 @@
 <div class="overlay hidden" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
   <div class="sheet">
     <h2 id="inviteTitle">Invite person</h2>
-    <p class="sub">They get a temporary password, then set their own password and Google Authenticator on first sign-in.</p>
+    <p class="sub">We email them a temporary password from noreply@srexsolutions.com. They set their own password and Google Authenticator on first sign-in.</p>
     <form id="inviteForm">
       <label for="inviteName">Name</label>
       <input class="field" id="inviteName" placeholder="Full name" required maxlength="80">
@@ -1183,6 +1183,10 @@ $("peopleBtn").addEventListener("click", openPeople);
 function fillInviteProperties(){
   $("inviteProperty").innerHTML = '<option value="">No property yet</option>' +
     properties.map((p, i) => '<option value="' + i + '">' + esc(p.name) + '</option>').join("");
+  /* Default to the first property (e.g. 300a) for agents/residents. */
+  if(properties.length && $("inviteRole").value !== "client"){
+    $("inviteProperty").value = "0";
+  }
   fillInviteLocks();
 }
 function fillInviteLocks(){
@@ -1190,9 +1194,13 @@ function fillInviteLocks(){
   const locks = idx === "" ? [] : locksOf(properties[Number(idx)]);
   $("inviteLock").innerHTML = '<option value="">No specific lock</option>' +
     locks.map(l => '<option value="' + esc(l.lock_mac) + '">' + esc(lockLabel(l)) + '</option>').join("");
+  if(locks.length && $("inviteRole").value === "resident"){
+    $("inviteLock").value = locks[0].lock_mac;
+  }
 }
 $("inviteProperty").addEventListener("change", fillInviteLocks);
-function openInvite(presetRole){
+$("inviteRole").addEventListener("change", fillInviteProperties);
+async function openInvite(presetRole){
   const roles = inviteRoles();
   if(!roles.length){ toast("Your role cannot invite people."); return; }
   const labels = {
@@ -1205,6 +1213,7 @@ function openInvite(presetRole){
   if(presetRole && roles.includes(presetRole)) $("inviteRole").value = presetRole;
   $("inviteForm").reset();
   if(presetRole && roles.includes(presetRole)) $("inviteRole").value = presetRole;
+  try{ await refreshProperties(); }catch(err){ /* use cached list */ }
   fillInviteProperties();
   $("inviteErr").textContent = "";
   openModal("inviteModal");
@@ -1231,10 +1240,13 @@ $("inviteForm").addEventListener("submit", async e => {
     if(currentView === "people"){
       try{ await loadPeople(); renderPeople(); }catch(err){ /* invite itself succeeded */ }
     }
-    if(data.temp_password){
+    if(data.email_sent){
+      toast("Invite emailed to " + payload.email);
+    }else if(data.temp_password){
       tempPassword = data.temp_password;
-      const person = data.person || {};
-      $("tempWho").textContent = "Give this to " + (person.name || payload.name) +
+      const person = data.user || data.person || {};
+      $("tempWho").textContent = "Email could not be sent. Give this to " +
+        (person.name || payload.name) +
         " — they sign in as " + (person.username || payload.username) + ".";
       $("tempPasswordValue").textContent = tempPassword;
       openModal("tempPasswordModal");
