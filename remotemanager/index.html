@@ -119,6 +119,9 @@
   .user .who span{color:var(--muted);font-size:13px;line-height:1.45}
   .verified{color:var(--ok);font-weight:800;font-size:13px;white-space:nowrap}
   .pending{color:var(--warn);font-weight:800;font-size:13px;white-space:nowrap}
+  .expired{color:var(--bad);font-weight:800;font-size:13px;white-space:nowrap}
+  .cleanup{color:var(--warn);font-weight:800;font-size:13px;white-space:nowrap}
+  .user.is-expired{opacity:.62}
   .del{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:700}
   .del:hover:not(:disabled){border-color:var(--bad);color:var(--bad)}
   .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:var(--r);padding:30px 24px;text-align:center;line-height:1.6}
@@ -225,7 +228,7 @@
   .user{gap:8px;border-radius:11px;padding:8px 10px}
   .avatar{width:30px;height:30px;font-size:13px}
   .user .who{min-width:100px}.user .who b{font-size:14px}.user .who span{font-size:11px}
-  .verified,.pending{font-size:11px}
+  .verified,.pending,.expired,.cleanup{font-size:11px}
   .del{padding:5px 10px;font-size:12px}
   .empty{padding:16px 14px;font-size:13px}.empty b{font-size:14px}
   .person{gap:8px;border-radius:11px;padding:9px 10px;margin-top:6px}
@@ -671,6 +674,7 @@
       <label for="smtpPassword">Mailbox password</label>
       <input class="field" id="smtpPassword" type="password" autocomplete="new-password" placeholder="Enter IONOS mailbox password">
       <p class="sub" id="smtpPasswordState"></p>
+      <label class="checkrow" for="unlockAlerts"><input type="checkbox" id="unlockAlerts" checked> <span><b>Unlock alerts</b> — email Admin + property owner when a door is unlocked or locked (website, keypad or lock), including failures</span></label>
       <div class="err" id="settingsErr"></div>
       <div class="rowbtns">
         <button class="btn sec block" type="button" data-close="settingsModal">Cancel</button>
@@ -741,7 +745,8 @@
         <label for="unlockCode">Google Authenticator code</label>
         <input class="field code" id="unlockCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
       </div>
-      <label class="checkrow" id="unlockConfirmRow" for="unlockConfirm"><input type="checkbox" id="unlockConfirm"> I understand the door will open now</label>
+      <div class="warnbox hidden" id="unlockStepUpNote"></div>
+      <label class="checkrow" id="unlockConfirmRow" for="unlockConfirm"><input type="checkbox" id="unlockConfirm"> <span id="unlockConfirmText">I understand the door will open now</span></label>
       <div class="err" id="unlockErr"></div>
       <div class="actions">
         <button class="btn sec block" type="button" data-close="unlockModal">Cancel</button>
@@ -912,6 +917,7 @@ let pendingMustChangePassword = false;
 let recoveryCodes = [];
 let tempPassword = "";
 let lastEmailStatus = null;
+let lastCommandDetail = "";
 let doorAction = "unlock";
 let unassignedDevices = [];   /* admin: hub devices not on a property */
 let pinUsersOpen = false;
@@ -927,6 +933,51 @@ const roleOf = u => String((u && u.role) || "").toLowerCase();
 const cap = s => { s = String(s || ""); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
 const locksOf = p => (p && Array.isArray(p.locks)) ? p.locks : [];
 const usersOf = l => (l && Array.isArray(l.users)) ? l.users : [];
+/* Temporary PIN expiry: an expired user is inactive and pending
+   cleanup until the hub confirms deletion / PIN randomization.
+   Computed from status fields AND the end time, so a stale
+   inventory still shows Expired, never Verified/active. */
+function userEndMs(u){
+  if(!u || u.end == null || u.end === "") return null;
+  if(typeof u.end === "number") return u.end < 1e12 ? u.end * 1000 : u.end;
+  const n = Number(u.end);
+  if(!isNaN(n) && String(u.end).trim() !== "") return n < 1e12 ? n * 1000 : n;
+  const d = new Date(u.end);
+  return isNaN(d.getTime()) ? null : d.getTime();
+}
+function isDummyUser(u){
+  if(!u) return false;
+  const st = String(u.status || "").toLowerCase();
+  const cs = String(u.cleanup_status || "").toLowerCase();
+  return !!u.dummy || !!u.randomized || st === "dummy"
+    || cs === "randomized" || cs === "dummy";
+}
+function isExpiredUser(u){
+  if(!u) return false;
+  if(isDummyUser(u)) return true;
+  const st = String(u.status || "").toLowerCase();
+  if(u.expired === true || st === "expired" || st === "removed") return true;
+  const end = userEndMs(u);
+  return ["temporary","one_time"].includes(String(u.access_type || "").toLowerCase())
+    && end != null && end <= Date.now();
+}
+function isPendingCleanup(u){
+  return isExpiredUser(u)
+    || String((u && u.cleanup_status) || "").toLowerCase() === "pending_cleanup";
+}
+function isActiveUser(u){
+  return !!u && !isDummyUser(u) && !isExpiredUser(u) && u.active !== false;
+}
+const activeUsersOf = l => usersOf(l).filter(isActiveUser);
+const expiredUsersOf = l => usersOf(l).filter(u => !isActiveUser(u));
+/* Dummy PIN length wording by lock type: Yale max 10, TTLock max 9.
+   The dummy PIN itself is never shown anywhere. */
+function dummyPinText(l){
+  const t = String((l && l.lock_type) || "").toLowerCase();
+  if(t === "yale_zwave") return "random 10-digit PIN nobody knows";
+  if(t === "ttlock") return "random 9-digit PIN nobody knows";
+  return "random PIN nobody knows";
+}
 const lockLabel = l => (l && (l.unit_label || l.lock_name)) || "Lock";
 const capsOf = l => (l && Array.isArray(l.capabilities)) ? l.capabilities
   : ["unlock","lock","pin_users","temporary_pin","battery","rename"];
@@ -1434,7 +1485,7 @@ async function refreshProperties(){
   if((currentView === "property" || currentView === "lock") && !currentProperty) show("dashboard");
   if(currentView === "lock" && currentProperty && !currentLock){ renderProperty(); show("property"); }
 }
-function userCount(p){ return locksOf(p).reduce((n, l) => n + usersOf(l).length, 0); }
+function userCount(p){ return locksOf(p).reduce((n, l) => n + activeUsersOf(l).length, 0); }
 function renderDashboard(){
   renderDashboardShell();
   const body = $("dashBody");
@@ -1461,7 +1512,7 @@ function renderDashboard(){
     const counts = [locks.length + ' lock' + (locks.length === 1 ? "" : "s")];
     if(Array.isArray(p.devices)) counts.push(p.devices.length + ' device' + (p.devices.length === 1 ? "" : "s"));
     if(Array.isArray(p.rooms)) counts.push(p.rooms.length + ' room' + (p.rooms.length === 1 ? "" : "s"));
-    counts.push(userCount(p) + ' users');
+    counts.push(userCount(p) + ' active users');
     return '<button class="tile" type="button" data-property="' + i + '">' +
       '<div class="top"><h2>' + esc(p.name) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
       '<p class="meta">' + esc(counts.join(" · ")) + '</p>' +
@@ -1493,7 +1544,8 @@ function roomOptions(selected){
 }
 function lockTileHtml(l, i){
   const p = currentProperty;
-  const bits = [usersOf(l).length + " users"];
+  const bits = [activeUsersOf(l).length + " active users"];
+  if(expiredUsersOf(l).length) bits.push(expiredUsersOf(l).length + " inactive");
   if(l.battery != null) bits.push("Battery " + l.battery + "%");
   if(l.signal_dbm != null) bits.push(l.signal_dbm + " dBm");
   if(l.last_seen) bits.push("Seen " + fmtAgo(l.last_seen));
@@ -1806,7 +1858,8 @@ function renderLock(){
   if(l.lock_state) bits.push(cap(l.lock_state));
   if(l.battery != null) bits.push("Battery " + l.battery + "%");
   if(l.admin_ready != null) bits.push(l.admin_ready ? "Admin ready" : "Admin not ready");
-  bits.push(usersOf(l).length + " users");
+  bits.push(activeUsersOf(l).length + " active users");
+  if(expiredUsersOf(l).length) bits.push(expiredUsersOf(l).length + " inactive");
   $("lockSub").textContent = bits.join(" · ") + (l.last_error ? " · Last error: " + l.last_error : "");
   const manage = canManageKeys();
   $("unlockBtn").classList.toggle("hidden", !(manage && hasCap(l, "unlock")));
@@ -1833,7 +1886,9 @@ function renderLock(){
     detail("Last seen", l.last_seen ? fmtAgo(l.last_seen) : "—",
            l.last_seen ? fmtWhen(l.last_seen) : "") +
     detail("Admin", l.admin_ready ? "Ready" : "Not ready") +
-    detail("PIN users", String(usersOf(l).length)) +
+    detail("PIN users", String(activeUsersOf(l).length),
+           expiredUsersOf(l).length
+             ? expiredUsersOf(l).length + " inactive · expired/dummy" : "") +
     detail("Last unlocked by", l.last_unlocked_by || "—",
            l.last_unlocked_at ? fmtWhen(l.last_unlocked_at) : "") +
     detail("Last activity",
@@ -1841,21 +1896,44 @@ function renderLock(){
            l.last_activity ? fmtWhen(l.last_activity.ts) : "");
   loadActivity("lockActivity", p.id, l.lock_mac, false);
   const users = usersOf(l);
-  $("pinUsersLabel").textContent = "PIN users (" + users.length + ")";
+  const activeCount = activeUsersOf(l).length;
+  const expiredCount = expiredUsersOf(l).length;
+  $("pinUsersLabel").textContent = "PIN users (" + activeCount + " active"
+    + (expiredCount ? " · " + expiredCount + " inactive" : "") + ")";
   $("pinUsersArrow").textContent = pinUsersOpen ? "▾" : "▸";
   $("pinUsersToggle").setAttribute("aria-expanded", pinUsersOpen ? "true" : "false");
   $("userList").classList.toggle("hidden", !pinUsersOpen);
   $("userList").innerHTML = users.length ? users.map((u, i) => {
+    const dummy = isDummyUser(u);
+    const expired = isExpiredUser(u);
+    const pendingCleanup = isPendingCleanup(u);
     const meta = [];
     if(u.slot != null) meta.push("Slot " + u.slot);
-    if(u.access_type) meta.push(cap(u.access_type));
+    if(u.access_type && !dummy) meta.push(cap(u.access_type));
     if(u.start || u.end) meta.push(fmtWhen(u.start) + " → " + fmtWhen(u.end));
-    return '<div class="user">' +
+    if(dummy) meta.push(
+      "Dummy/fake user — PIN changed to a " + dummyPinText(l)
+      + "; slot reusable, next user overwrites it");
+    else if(expired) meta.push(
+      "Inactive — cleanup pending, PIN may still work until the lock confirms removal");
+    else if(pendingCleanup)
+      meta.push("Cleanup pending — PIN may still work until the lock confirms removal");
+    const badge = dummy
+      ? '<span class="expired">Dummy · Inactive</span>'
+      : expired
+        ? '<span class="expired">Expired · Pending cleanup</span>'
+        : pendingCleanup
+          ? '<span class="cleanup">Pending cleanup</span>'
+          : '<span class="' + (u.verified ? "verified" : "pending") + '">'
+            + (u.verified ? "✓ Verified" : "Pending") + '</span>';
+    return '<div class="user' + (expired ? " is-expired" : "") + '">' +
       '<div class="avatar">' + esc(String(u.name || "?").trim().charAt(0).toUpperCase() || "?") + '</div>' +
-      '<div class="who"><b>' + esc(u.name) + '</b><span>' + esc(meta.join(" · ")) + '</span></div>' +
-      '<span class="' + (u.verified ? "verified" : "pending") + '">' + (u.verified ? "✓ Verified" : "Pending") + '</span>' +
+      '<div class="who"><b>' + esc(dummy ? "Dummy user" : u.name) + '</b><span>' + esc(meta.join(" · ")) + '</span></div>' +
+      badge +
       (canManageKeys() && hasCap(l, "pin_users")
-        ? '<button class="del" type="button" data-delete="' + i + '">Remove</button>' : "") + '</div>';
+        ? '<button class="del" type="button" data-delete="' + i + '">'
+          + (dummy ? "Remove slot" : expired ? "Remove now" : "Remove")
+          + '</button>' : "") + '</div>';
   }).join("")
   : '<div class="empty">No users yet.' + (canManageKeys()
       ? '<br>Tap <b>Add user</b> to create the first PIN.'
@@ -1930,16 +2008,19 @@ async function runCommand(payload, title, sub){
     }
     if(DONE_STATES.includes(status)){
       outcome = "done";
-      setCommandState("done", "Done", commandDetail(created) || "The lock confirmed the change.");
+      lastCommandDetail = commandDetail(created) || "";
+      setCommandState("done", "Done", lastCommandDetail || "The lock confirmed the change.");
     }else if(status === "timeout"){
       outcome = "timeout";
       setCommandState("failed", "Still pending after 60 seconds",
         "The hub or lock may be offline. The command may still complete — refresh in a minute to check.");
     }else{
+      lastCommandDetail = commandDetail(created) || "";
       setCommandState("failed", "Failed",
-        commandDetail(created) || "The lock did not accept the change. Check the lock is in Bluetooth range and try again.");
+        lastCommandDetail || "The lock did not accept the change. Check the lock is in Bluetooth range and try again.");
     }
   }catch(e){
+    lastCommandDetail = e.message || "";
     setCommandState("failed", "Failed", e.message);
   }
   $("commandModal").dataset.locked = "";
@@ -2015,8 +2096,21 @@ $("addUserForm").addEventListener("submit", async e => {
 /* Delete user */
 function askDelete(index){
   deleteTarget = usersOf(currentLock)[index];
-  $("deleteSub").textContent = deleteTarget.name + " will lose access to " +
-    lockLabel(currentLock) + " once the lock confirms.";
+  const slotText = deleteTarget.slot != null ? " (slot " + deleteTarget.slot + ")" : "";
+  const dummyText = "a dummy user with a " + dummyPinText(currentLock)
+    + "; the slot shows dummy/inactive and the next user reuses it";
+  $("deleteSub").textContent = isDummyUser(deleteTarget)
+    ? "Slot " + (deleteTarget.slot != null ? deleteTarget.slot : "")
+      + " is already a dummy/inactive user. Remove slot tries to delete "
+      + "it from the lock; if the lock will not delete it, it stays "
+      + dummyText + "."
+    : isExpiredUser(deleteTarget)
+      ? deleteTarget.name + slotText + " has expired and is pending cleanup. "
+        + "Remove now deletes the slot, or makes it " + dummyText
+        + " if the lock will not delete it."
+      : deleteTarget.name + slotText + " will lose access to "
+        + lockLabel(currentLock) + " once the lock confirms. If the lock "
+        + "will not delete the slot, it becomes " + dummyText + " instead.";
   $("deleteErr").textContent = "";
   openModal("deleteModal");
 }
@@ -2027,43 +2121,79 @@ $("confirmDeleteBtn").addEventListener("click", async () => {
   const ok = await runCommand(
     Object.assign(lockCommandBase(), {type: "delete_user", user_id: target.id}),
     "Removing " + target.name, (currentProperty.name || "") + " · " + lockLabel(currentLock));
-  if(ok) toast(target.name + " removed");
+  if(ok) toast(lastCommandDetail || (target.name + " removed"));
   deleteTarget = null;
 });
 
-/* Unlock / lock door (Admin/Client/Agent, step-up confirm) */
+/* Unlock / lock door step-up by role (server enforces the same):
+   Admin = confirm modal only, no Authenticator code (test period);
+   Client (owner) / Agent = Google Authenticator code required;
+   Tenant/Resident = cannot unlock. */
+function doorStepUp(){
+  const role = roleOf(me);
+  if(role === "admin") return "admin_confirm";
+  if(role === "client" || role === "agent")
+    return (me && me.totp_enabled) ? "totp" : "totp_not_enrolled";
+  return "none";
+}
 function askDoor(action){
+  if(!canManageKeys()){ toast("Tenants cannot unlock from here. Ask the owner."); return; }
   doorAction = action;
   const label = lockLabel(currentLock);
+  const stepUp = doorStepUp();
   $("unlockTitle").textContent = (action === "unlock" ? "Unlock " : "Lock ") + label + " door now?";
   $("unlockSub").textContent = (currentProperty.name || "") + " · " + label +
     (action === "unlock"
       ? " — the door will open straight away. This is recorded."
-      : " — the door will lock straight away. This is recorded.");
+      : " — the door will lock straight away. This is recorded.")
+    + (stepUp === "admin_confirm"
+      ? " Admin test period: no Authenticator code needed, just confirm."
+      : stepUp === "totp"
+        ? " Enter your Google Authenticator code to confirm."
+        : "");
   $("unlockSubmitBtn").textContent = action === "unlock" ? "Unlock now" : "Lock now";
-  const totp = !!(me && me.totp_enabled);
-  $("unlockTotpRow").classList.toggle("hidden", !totp);
-  $("unlockConfirmRow").classList.toggle("hidden", totp);
+  $("unlockSubmitBtn").disabled = stepUp === "totp_not_enrolled" || stepUp === "none";
+  $("unlockTotpRow").classList.toggle("hidden", stepUp !== "totp");
+  $("unlockConfirmRow").classList.toggle("hidden", stepUp !== "admin_confirm");
+  $("unlockConfirmText").textContent = action === "unlock"
+    ? "I understand the door will open now"
+    : "I understand the door will lock now";
+  const note = $("unlockStepUpNote");
+  if(stepUp === "totp_not_enrolled"){
+    note.textContent = "Set up Google Authenticator before you can "
+      + action + " from here. Ask the admin if you need help enrolling.";
+    note.classList.remove("hidden");
+  }else{
+    note.textContent = "";
+    note.classList.add("hidden");
+  }
   $("unlockConfirm").checked = false;
   $("unlockCode").value = "";
   $("unlockErr").textContent = "";
   openModal("unlockModal");
-  if(totp) $("unlockCode").focus();
+  if(stepUp === "totp") $("unlockCode").focus();
 }
 $("unlockBtn").addEventListener("click", () => askDoor("unlock"));
 $("lockDoorBtn").addEventListener("click", () => askDoor("lock"));
 $("unlockForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const totp = !!(me && me.totp_enabled);
-  if(totp && !/^\d{6}$/.test($("unlockCode").value.trim())){
+  const stepUp = doorStepUp();
+  if(stepUp === "totp_not_enrolled" || stepUp === "none"){
+    $("unlockErr").textContent = stepUp === "none"
+      ? "Tenants cannot unlock from here. Ask the owner."
+      : "Set up Google Authenticator before you can " + doorAction
+        + " from here. Ask the admin if you need help enrolling.";
+    return;
+  }
+  if(stepUp === "totp" && !/^\d{6}$/.test($("unlockCode").value.trim())){
     $("unlockErr").textContent = "Enter your 6-digit Google Authenticator code."; return;
   }
-  if(!totp && !$("unlockConfirm").checked){
+  if(stepUp === "admin_confirm" && !$("unlockConfirm").checked){
     $("unlockErr").textContent = "Tick the box to confirm."; return;
   }
   const payload = Object.assign(lockCommandBase(), {
     type: doorAction, confirm: true,
-    totp_code: totp ? $("unlockCode").value.trim() : null});
+    totp_code: stepUp === "totp" ? $("unlockCode").value.trim() : null});
   closeModal("unlockModal");
   const ok = await runCommand(payload,
     (doorAction === "unlock" ? "Unlocking " : "Locking ") + lockLabel(currentLock),
@@ -2335,7 +2465,7 @@ function fillPropLocks(){
   $("propLock").innerHTML = locks.length
     ? locks.map((l, i) => '<option value="' + i + '">' +
         esc(l.lock_name || l.lock_mac) + ' (' + esc(l.lock_mac) + ')' +
-        (Array.isArray(l.users) ? " · " + l.users.length + " users" : "") + '</option>').join("")
+        (Array.isArray(l.users) ? " · " + activeUsersOf(l).length + " active users" : "") + '</option>').join("")
     : '<option value="">No locks reported by this hub</option>';
   syncPropLockName();
 }
@@ -2397,7 +2527,8 @@ $("settingsBtn").addEventListener("click", async () => {
     $("smtpFrom").value = cfg.from || "info@srexsolutions.com";
     $("smtpPasswordState").textContent = cfg.password_set
       ? "Password is saved. Leave blank to keep it, or type a new one."
-      : "No password saved yet — invites will show the temporary password instead of emailing it.";
+      : "No password saved yet — invites will show the temporary password instead of emailing it, and unlock alerts cannot be emailed.";
+    $("unlockAlerts").checked = cfg.unlock_alerts !== false;
   }catch(err){ $("settingsErr").textContent = err.message; }
   openModal("settingsModal");
 });
@@ -2411,10 +2542,12 @@ $("settingsForm").addEventListener("submit", async e => {
       port: Number($("smtpPort").value),
       user: $("smtpUser").value.trim(),
       from: $("smtpFrom").value.trim(),
-      password: $("smtpPassword").value || null
+      password: $("smtpPassword").value || null,
+      unlock_alerts: $("unlockAlerts").checked
     }});
     $("smtpPassword").value = "";
-    toast(cfg.password_set ? "Email settings saved" : "Settings saved — password still needed");
+    toast((cfg.password_set ? "Email settings saved" : "Settings saved — password still needed")
+      + " · Unlock alerts " + (cfg.unlock_alerts === false ? "off" : "on"));
     closeModal("settingsModal");
   }catch(err){ $("settingsErr").textContent = err.message; }
   setBusy(e.target, false);
