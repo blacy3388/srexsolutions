@@ -111,6 +111,11 @@
   .person .who{flex:1;min-width:160px}.person b{display:block}.person span{color:var(--muted);font-size:13px;line-height:1.45}
   .person .pill{margin-top:0}
   .person.is-disabled{opacity:.55}
+  .person-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+  .person-actions .del{flex:1;min-width:96px;padding:11px 14px}
+  .person-actions .del.enable:hover{border-color:var(--ok);color:var(--ok)}
+  .checkrow{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--muted);font-size:15px}
+  .checkrow input{width:22px;height:22px;accent-color:var(--amber);flex:none}
 
   /* Modal */
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:grid;place-items:end center;padding:0}
@@ -323,6 +328,9 @@
         <div><label for="startDate">From</label><input class="field" id="startDate" type="datetime-local"></div>
         <div><label for="endDate">Until</label><input class="field" id="endDate" type="datetime-local"></div>
       </div>
+      <label for="newEmail">Email (optional — we send them how to use the lock)</label>
+      <input class="field" id="newEmail" type="email" placeholder="person@example.com" autocomplete="off">
+      <label class="checkrow" for="includePin"><input type="checkbox" id="includePin"> Include PIN in email</label>
       <div class="err" id="addUserErr"></div>
       <div class="actions">
         <button class="btn sec block" type="button" data-close="addUserModal">Cancel</button>
@@ -524,6 +532,7 @@ let confirmAction = null;
 let pendingMustChangePassword = false;
 let recoveryCodes = [];
 let tempPassword = "";
+let lastEmailStatus = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1007,6 +1016,7 @@ async function runCommand(payload, title, sub){
   let outcome = "failed";
   try{
     const created = await api("/web/locks/command", {method: "POST", body: payload});
+    lastEmailStatus = created.email_status || null;
     const id = created.command_id != null ? created.command_id : created.id;
     let status = String(created.status || "pending").toLowerCase();
     if(id == null && !DONE_STATES.includes(status) && !FAILED_STATES.includes(status)){
@@ -1021,6 +1031,7 @@ async function runCommand(payload, title, sub){
       await sleep(2000);
       const polled = await api("/web/commands/" + encodeURIComponent(id));
       status = String(polled.status || "pending").toLowerCase();
+      if(polled.email_status) lastEmailStatus = polled.email_status;
       if(DONE_STATES.includes(status) || FAILED_STATES.includes(status)){
         created.result = polled.result;
         created.detail = polled.detail;
@@ -1076,7 +1087,15 @@ $("addUserBtn").addEventListener("click", () => {
 $("addUserForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("newName").value.trim(), pin = $("newPin").value.trim();
+  const email = $("newEmail").value.trim();
+  const includePin = $("includePin").checked;
   if(!/^\d{4,9}$/.test(pin)){ $("addUserErr").textContent = "PIN must be 4–9 digits."; return; }
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    $("addUserErr").textContent = "That email address does not look right."; return;
+  }
+  if(includePin && !email){
+    $("addUserErr").textContent = "Add an email address, or untick Include PIN in email."; return;
+  }
   let start = null, end = null;
   if(accessType === "temporary"){
     if(!$("startDate").value || !$("endDate").value){
@@ -1088,13 +1107,19 @@ $("addUserForm").addEventListener("submit", async e => {
   }
   $("addUserErr").textContent = "";
   closeModal("addUserModal");
+  lastEmailStatus = null;
   const ok = await runCommand(
-    Object.assign(lockCommandBase(), {type: "add_user", name, pin, access_type: accessType, start, end}),
+    Object.assign(lockCommandBase(), {type: "add_user", name, pin, access_type: accessType, start, end,
+      email: email || null, include_pin: includePin}),
     "Adding " + name, (currentProperty.name || "") + " · " + lockLabel(currentLock));
   if(ok){
     e.target.reset(); setAccessType("permanent");
     $("newPin").type = "password"; $("pinToggle").textContent = "Show";
-    toast(name + " added to " + lockLabel(currentLock));
+    if(email && lastEmailStatus === "sent") toast(name + " added · email sent to " + email);
+    else if(email && lastEmailStatus === "not_configured")
+      toast(name + " added · email not sent — add mailbox password in Settings");
+    else if(email) toast(name + " added · email sending to " + email);
+    else toast(name + " added to " + lockLabel(currentLock));
   }
 });
 
@@ -1136,12 +1161,14 @@ function inviteRoles(){
   if(r === "client") return ["agent", "resident"];
   return [];
 }
-function canDisable(person){
-  if(!person || person.disabled) return false;
+function canManagePerson(person){
+  if(!person) return false;
   if(me && String(person.id) === String(me.id)) return false;
   const mine = roleOf(me), theirs = roleOf(person);
   if(mine === "admin") return theirs !== "admin";
-  if(mine === "client") return theirs === "agent" || theirs === "resident";
+  if(mine === "client")
+    return (theirs === "agent" || theirs === "resident") &&
+      String(person.parent_client_id) === String(me.id);
   return false;
 }
 async function loadPeople(){
@@ -1179,24 +1206,48 @@ function renderPeople(){
       (p.disabled ? '<span class="pill bad">Disabled</span>' : "") +
       (p.must_change_password && !p.disabled ? '<span class="pill">Temp password</span>' : "") +
       '<span class="pill' + (roleOf(p) === "admin" ? " amber" : "") + '">' + esc(cap(roleOf(p))) + '</span>' +
-      (canDisable(p) ? '<button class="del" type="button" data-disable="' + i + '">Disable</button>' : "") +
+      (canManagePerson(p)
+        ? '<div class="person-actions">' +
+          (p.disabled
+            ? '<button class="del enable" type="button" data-enable="' + i + '">Enable</button>'
+            : '<button class="del" type="button" data-disable="' + i + '">Disable</button>') +
+          '<button class="del" type="button" data-delete-person="' + i + '">Delete</button></div>'
+        : "") +
       '</div>';
   }).join("");
   $("peopleList").querySelectorAll("[data-disable]").forEach(el =>
-    el.addEventListener("click", () => askDisable(Number(el.dataset.disable))));
+    el.addEventListener("click", () => askPersonAction(Number(el.dataset.disable), "disable")));
+  $("peopleList").querySelectorAll("[data-enable]").forEach(el =>
+    el.addEventListener("click", () => askPersonAction(Number(el.dataset.enable), "enable")));
+  $("peopleList").querySelectorAll("[data-delete-person]").forEach(el =>
+    el.addEventListener("click", () => askPersonAction(Number(el.dataset.deletePerson), "delete")));
 }
-function askDisable(index){
+function askPersonAction(index, action){
   const person = people[index];
-  $("confirmTitle").textContent = "Disable " + (person.name || person.username) + "?";
-  $("confirmSub").textContent = "They will no longer be able to sign in to Remote Manager. " +
-    "Their PIN on any lock is not changed by this.";
-  $("confirmBtn").textContent = "Disable";
+  const who = person.name || person.username;
+  const wording = {
+    disable: ["Disable " + who + "?",
+      "They will no longer be able to sign in to Remote Manager. " +
+      "Their PIN on any lock is not changed by this.", "Disable"],
+    enable: ["Enable " + who + "?",
+      "They will be able to sign in to Remote Manager again.", "Enable"],
+    delete: ["Delete " + who + "?",
+      "Their Remote Manager account is removed for good. " +
+      "PIN users on locks are separate and are not changed. " +
+      "If they own properties, those move to the admin.", "Delete"]
+  }[action];
+  $("confirmTitle").textContent = wording[0];
+  $("confirmSub").textContent = wording[1];
+  $("confirmBtn").textContent = wording[2];
+  $("confirmBtn").className = "btn block" + (action === "enable" ? "" : " danger");
   $("confirmErr").textContent = "";
   confirmAction = async () => {
-    await api("/web/people/" + encodeURIComponent(person.id) + "/disable", {method: "POST", body: {}});
+    await api("/web/people/" + encodeURIComponent(person.id) + "/" + action,
+      {method: "POST", body: {}});
     await loadPeople();
     renderPeople();
-    toast((person.name || person.username) + " disabled");
+    toast(who + (action === "delete" ? " deleted"
+      : action === "enable" ? " enabled" : " disabled"));
   };
   openModal("confirmModal");
 }
@@ -1279,8 +1330,11 @@ $("inviteForm").addEventListener("submit", async e => {
     }else if(data.temp_password){
       tempPassword = data.temp_password;
       const person = data.user || data.person || {};
-      $("tempWho").textContent = "Email could not be sent. Give this to " +
-        (person.name || payload.name) +
+      $("tempWho").textContent =
+        (data.email_status === "not_configured"
+          ? "Email not sent — add mailbox password in Settings. "
+          : "Email could not be sent. ") +
+        "Give this to " + (person.name || payload.name) +
         " — they sign in as " + (person.username || payload.username) + ".";
       $("tempPasswordValue").textContent = tempPassword;
       openModal("tempPasswordModal");
