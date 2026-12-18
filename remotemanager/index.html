@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>SREX Remote Manager — TTLock Users</title>
 <style>
   :root{
@@ -148,6 +151,7 @@
     <div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div>
     <div class="spacer"></div>
     <span class="chip hidden" id="userChip"></span>
+    <button class="ghost" id="settingsBtn" type="button">⚙ Settings</button>
     <button class="ghost hidden" id="passwordBtn" type="button">Password</button>
     <button class="ghost hidden" id="logoutBtn" type="button">Log out</button>
   </div>
@@ -254,7 +258,6 @@
     <div class="toolbar">
       <button class="btn sec" type="button" id="peopleBtn">👥 People</button>
       <button class="btn sec hidden" type="button" id="addPropertyBtn">＋ Add property</button>
-      <button class="btn sec hidden" type="button" id="settingsBtn">⚙ Settings</button>
       <button class="btn sec" type="button" id="refreshDashBtn">Refresh</button>
     </div>
     <div id="dashBody"></div>
@@ -530,6 +533,7 @@ const cap = s => { s = String(s || ""); return s ? s.charAt(0).toUpperCase() + s
 const locksOf = p => (p && Array.isArray(p.locks)) ? p.locks : [];
 const usersOf = l => (l && Array.isArray(l.users)) ? l.users : [];
 const lockLabel = l => (l && (l.unit_label || l.lock_name)) || "Lock";
+const hubOnline = p => !!(p && (p.hub_online != null ? p.hub_online : p.online));
 
 function fmtWhen(v){
   if(v == null || v === "") return "";
@@ -604,6 +608,7 @@ function show(view){
   const signedIn = !!me && ["dashboard","property","lock","people"].includes(view);
   $("logoutBtn").classList.toggle("hidden", !signedIn);
   $("passwordBtn").classList.toggle("hidden", !signedIn);
+  $("settingsBtn").classList.toggle("hidden", !(signedIn && roleOf(me) === "admin"));
   $("userChip").classList.toggle("hidden", !signedIn);
   if(signedIn){
     $("userChip").innerHTML = esc(me.name || me.username || me.email || "") +
@@ -884,11 +889,11 @@ function renderDashboard(){
   body.innerHTML = '<div class="tiles">' + properties.map((p, i) => {
     const locks = locksOf(p);
     return '<button class="tile" type="button" data-property="' + i + '">' +
-      '<div class="top"><h2>' + esc(p.name) + '</h2><span class="dot' + (p.online ? "" : " warn") + '"></span></div>' +
+      '<div class="top"><h2>' + esc(p.name) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
       '<p class="meta">' + locks.length + ' lock' + (locks.length === 1 ? "" : "s") +
         ' · ' + userCount(p) + ' users</p>' +
       (p.client_name ? '<span class="pill">' + esc(p.client_name) + '</span>' : "") +
-      '<span class="pill' + (p.online ? " amber" : "") + '">' + (p.online ? "Hub online" : "Hub offline") + '</span>' +
+      '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Hub online" : "Hub offline") + '</span>' +
       '<div class="go">Manage →</div></button>';
   }).join("") + '</div>';
   body.querySelectorAll("[data-property]").forEach(el =>
@@ -911,7 +916,7 @@ function renderProperty(){
   $("crumbProperty").textContent = p.name || "";
   $("propertyTitle").textContent = p.name || "";
   $("propertySub").textContent = (p.client_name ? p.client_name + " · " : "") +
-    (p.online ? "Hub online. " : "Hub offline — users shown from last sync. ") +
+    (hubOnline(p) ? "Hub online. " : "Hub offline — users shown from last sync. ") +
     "Tap a lock to manage its users.";
   const locks = locksOf(p);
   if(!locks.length){
@@ -923,9 +928,9 @@ function renderProperty(){
     const bits = [usersOf(l).length + " users"];
     if(l.battery != null) bits.push("Battery " + l.battery + "%");
     return '<button class="tile" type="button" data-lock="' + i + '">' +
-      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (p.online ? "" : " warn") + '"></span></div>' +
+      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
       '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
-      '<span class="pill' + (p.online ? " amber" : "") + '">' + (p.online ? "Online" : "Offline — check Bluetooth") + '</span>' +
+      '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Online" : "Offline — check Bluetooth") + '</span>' +
       (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
       (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
       '<div class="go">Manage users →</div></button>';
@@ -945,7 +950,7 @@ function renderLock(){
   $("crumbLockProperty").textContent = p.name || "";
   $("crumbLock").textContent = lockLabel(l);
   $("lockTitle").textContent = "🔐 " + lockLabel(l);
-  const bits = [p.online ? "Online" : "Offline — users shown from last sync"];
+  const bits = [hubOnline(p) ? "Online" : "Offline — users shown from last sync"];
   if(l.battery != null) bits.push("Battery " + l.battery + "%");
   if(l.admin_ready != null) bits.push(l.admin_ready ? "Admin ready" : "Admin not ready");
   bits.push(usersOf(l).length + " users");
