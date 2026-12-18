@@ -472,11 +472,12 @@
     <p class="sub" id="changePasswordSub">Choose a new password.</p>
     <form id="changePasswordForm">
       <label for="cpCurrent">Current password</label>
-      <input class="field" id="cpCurrent" type="password" autocomplete="current-password" required>
+      <input type="hidden" id="cpUsername" autocomplete="username">
+      <input class="field" id="cpCurrent" name="current_password" type="password" autocomplete="current-password" required>
       <label for="cpNew">New password</label>
-      <input class="field" id="cpNew" type="password" autocomplete="new-password" required>
+      <input class="field" id="cpNew" name="new_password" type="password" autocomplete="new-password" required>
       <label for="cpConfirm">New password again</label>
-      <input class="field" id="cpConfirm" type="password" autocomplete="new-password" required>
+      <input class="field" id="cpConfirm" name="new_password_confirm" type="password" autocomplete="new-password" required>
       <div class="err" id="cpErr"></div>
       <div class="actions">
         <button class="btn sec block" type="button" id="cpCancelBtn" data-close="changePasswordModal">Cancel</button>
@@ -674,6 +675,16 @@ async function enterApp(){
   await ensureMe();
   renderDashboardShell();
   show("dashboard");
+  if(pendingMustChangePassword || (me && me.must_change_password)){
+    pendingMustChangePassword = false;
+    $("dashBody").innerHTML = '<div class="empty"><b>Welcome — 2 quick steps</b><br>' +
+      '1. Choose your own password (window open now).<br>' +
+      '2. Then your property and lock appear here.' +
+      '<div class="rowbtns"><button class="btn" type="button" id="setupPwBtn">Choose password</button></div></div>';
+    $("setupPwBtn").addEventListener("click", () => openChangePassword(true));
+    openChangePassword(true);
+    return;
+  }
   $("dashBody").innerHTML = '<div class="empty">Loading properties…</div>';
   try{
     await refreshProperties();
@@ -684,9 +695,16 @@ async function enterApp(){
       try{ await refreshProperties(); }catch(err){ toast(err.message); }
     });
   }
-  if(pendingMustChangePassword){
-    pendingMustChangePassword = false;
-    openChangePassword(true);
+  if(me && !me.totp_enabled && roleOf(me) === "resident" && !window._totpOffered){
+    window._totpOffered = true;
+    const b = document.createElement("div"); b.className = "empty";
+    b.innerHTML = '<b>Optional: Google Authenticator</b><br>Add a 6-digit code at login for extra security.' +
+      '<div class="rowbtns"><button class="btn sec" type="button" id="totpOfferBtn">Set up Authenticator</button></div>';
+    $("dashBody").prepend(b);
+    $("totpOfferBtn").addEventListener("click", async () => {
+      try{ const d = await api("/web/totp/enrol", {method:"POST", body:{}}); storeAuth(d); showEnrol(d); }
+      catch(err){ toast(err.message); }
+    });
   }
 }
 /* Handles setup / login / login-totp responses. */
@@ -820,6 +838,7 @@ function openChangePassword(forced){
   $("changePasswordModal").dataset.locked = forced ? "1" : "";
   $("cpErr").textContent = "";
   $("changePasswordForm").reset();
+  if(me) $("cpUsername").value = me.username || me.email || "";
   openModal("changePasswordModal");
   $("cpCurrent").focus();
 }
@@ -832,14 +851,17 @@ $("changePasswordForm").addEventListener("submit", async e => {
   $("cpErr").textContent = "";
   setBusy(e.target, true);
   try{
-    await api("/web/change-password", {method: "POST", body: {
-      current_password: $("cpCurrent").value,
-      new_password: $("cpNew").value
+    if(!$("cpCurrent").value){ $("cpErr").textContent = "Enter your current (temporary) password."; setBusy(e.target,false); return; }
+    const data = await api("/web/change-password", {method: "POST", body: {
+      current_password: $("cpCurrent").value, current: $("cpCurrent").value,
+      new_password: $("cpNew").value, new: $("cpNew").value
     }});
+    storeAuth(data); pendingMustChangePassword = false;
     e.target.reset();
     $("changePasswordModal").dataset.locked = "";
     closeModal("changePasswordModal");
     toast("Password changed");
+    await enterApp();
   }catch(err){ $("cpErr").textContent = err.message; }
   setBusy(e.target, false);
 });
