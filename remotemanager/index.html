@@ -106,6 +106,7 @@
   .actfilter{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .actfilter button{background:var(--soft);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:9px 15px;font-weight:800}
   .actfilter button.on{border-color:var(--amber);color:var(--amber2)}
+  .actmore{margin-top:8px;width:100%}
 
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
   .toolbar .btn{flex:1;min-width:150px}
@@ -1207,20 +1208,47 @@ function activityHtml(events, showLock){
       '<span>' + esc(meta.filter(Boolean).join(" · ")) + '</span></div></div>';
   }).join("") + '</div>';
 }
+const ACTIVITY_PAGE = 5;      /* latest shown by default */
+const ACTIVITY_EXPANDED = 50; /* after Expand */
+async function fetchActivity(propertyId, lockMac, limit){
+  const q = "?limit=" + limit +
+    (lockMac ? "&lock_mac=" + encodeURIComponent(lockMac) : "");
+  return api("/web/properties/" + propertyId + "/activity" + q);
+}
+function renderActivityInto(listEl, data, showLock, expanded, onToggle){
+  const events = data.events || [];
+  const total = data.total != null ? data.total : events.length;
+  let html = activityHtml(events, showLock);
+  if(total > ACTIVITY_PAGE){
+    html += '<button class="btn sec actmore" type="button" data-actmore>' +
+      (expanded ? "Show less" :
+        "Expand log (" + Math.min(total, ACTIVITY_EXPANDED) +
+        " of " + total + ")") + '</button>';
+  }
+  listEl.innerHTML = html;
+  const btn = listEl.querySelector("[data-actmore]");
+  if(btn) btn.addEventListener("click", onToggle);
+}
 async function loadActivity(elId, propertyId, lockMac, showLock){
   const el = $(elId);
   if(!el) return;
   el.innerHTML = '<h2>Activity log</h2><p class="sub">Loading…</p>';
-  try{
-    const q = "?limit=50" + (lockMac ? "&lock_mac=" + encodeURIComponent(lockMac) : "");
-    const data = await api("/web/properties/" + propertyId + "/activity" + q);
-    el.innerHTML = '<h2>Activity log</h2>' +
-      '<p class="sub">Newest first. PIN values are never shown.</p>' +
-      activityHtml(data.events, showLock);
-  }catch(e){
-    el.innerHTML = '<h2>Activity log</h2><div class="empty">Could not load activity.<br>' +
-      esc(e.message) + '</div>';
+  let expanded = false;
+  async function draw(){
+    try{
+      const data = await fetchActivity(propertyId, lockMac,
+        expanded ? ACTIVITY_EXPANDED : ACTIVITY_PAGE);
+      el.innerHTML = '<h2>Activity log</h2>' +
+        '<p class="sub">Latest first. PIN values are never shown.</p>' +
+        '<div class="actwrap"></div>';
+      renderActivityInto(el.querySelector(".actwrap"), data, showLock,
+        expanded, () => { expanded = !expanded; draw(); });
+    }catch(e){
+      el.innerHTML = '<h2>Activity log</h2><div class="empty">' +
+        'Could not load activity.<br>' + esc(e.message) + '</div>';
+    }
   }
+  draw();
 }
 async function loadPropertyActivity(){
   const p = currentProperty;
@@ -1238,13 +1266,18 @@ async function loadPropertyActivity(){
   el.querySelectorAll("[data-actfilter]").forEach(b =>
     b.addEventListener("click", () => { activityFilter = b.dataset.actfilter; loadPropertyActivity(); }));
   const list = $("propertyActList");
-  try{
-    const q = "?limit=30" + (activityFilter ? "&lock_mac=" + encodeURIComponent(activityFilter) : "");
-    const data = await api("/web/properties/" + p.id + "/activity" + q);
-    list.innerHTML = activityHtml(data.events, !activityFilter);
-  }catch(e){
-    list.innerHTML = '<div class="empty">Could not load activity.<br>' + esc(e.message) + '</div>';
+  let expanded = false;
+  async function draw(){
+    try{
+      const data = await fetchActivity(p.id, activityFilter || null,
+        expanded ? ACTIVITY_EXPANDED : ACTIVITY_PAGE);
+      renderActivityInto(list, data, !activityFilter, expanded,
+        () => { expanded = !expanded; draw(); });
+    }catch(e){
+      list.innerHTML = '<div class="empty">Could not load activity.<br>' + esc(e.message) + '</div>';
+    }
   }
+  draw();
 }
 
 function fmtWhen(v){
@@ -1849,8 +1882,6 @@ function renderDeviceDetail(d){
   const detail = (label, value, small) =>
     '<div class="detail"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' +
     (small ? '<small>' + esc(small) + '</small>' : "") + '</div>';
-  const activity = ents.filter(e => e.last_changed)
-    .sort((a, b) => Number(b.last_changed) - Number(a.last_changed)).slice(0, 5);
   $("deviceDetailBody").innerHTML =
     '<div class="devhead"><span class="devicon">' + deviceIcon(d) + '</span>' +
     '<h2 id="deviceDetailTitle">' + esc(deviceLabel(d)) + '</h2>' +
@@ -1880,18 +1911,8 @@ function renderDeviceDetail(d){
     (ents.length
       ? '<div class="entities">' + ents.map(e =>
           '<div class="ent"><span>' + esc(e.name || e.entity_id) +
-          (e.last_changed ? '<small>Changed ' + esc(fmtAgo(e.last_changed)) + '</small>' : "") +
           '</span><b>' + esc(entityStateText(e) || "—") + '</b></div>').join("") + '</div>'
       : '<div class="empty">No readings reported for this device yet.</div>') +
-    '</div>' +
-    '<div class="devsec"><h3>Activity</h3>' +
-    (activity.length
-      ? '<div class="entities">' + activity.map(e =>
-          '<div class="ent"><span>' + esc(e.name || e.entity_id) + '</span><b>' +
-          esc(entityStateText(e)) + ' · ' + esc(fmtAgo(e.last_changed)) +
-          '</b></div>').join("") + '</div>'
-      : '<div class="empty">No recent activity recorded.' +
-        (d.last_seen ? '<br>Last seen ' + esc(fmtAgo(d.last_seen)) + '.' : "") + '</div>') +
     '</div>' +
     (canEditRooms()
       ? '<div class="devsec"><h3>Room</h3><div class="devroomrow">' +
