@@ -87,6 +87,25 @@
   .pill.amber{color:#111;background:var(--amber);border-color:var(--amber)}
   .pill.bad{color:var(--bad);border-color:var(--bad)}
   .lasterr{color:var(--warn);font-size:13px;margin-top:10px;line-height:1.45;word-break:break-word}
+  .lastact{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.45}
+  .lastact b{color:var(--text);font-weight:700}
+  .details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  @media(min-width:640px){.details{grid-template-columns:repeat(4,1fr)}}
+  .detail{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px 16px}
+  .detail span{display:block;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .detail b{display:block;font-size:18px;margin-top:5px;line-height:1.3;word-break:break-word}
+  .detail small{color:var(--muted);font-size:12px;line-height:1.4}
+  .activity{margin-top:22px}
+  .activity h2{font-size:20px;margin:0 0 4px}
+  .actlist{display:grid;gap:8px;margin-top:12px}
+  .act{display:flex;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px 15px;align-items:flex-start}
+  .act .ic{flex:none;width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);display:grid;place-items:center;font-size:16px}
+  .act .who{flex:1;min-width:0}
+  .act b{display:block;font-size:15px;line-height:1.4}
+  .act span{color:var(--muted);font-size:13px;line-height:1.45}
+  .actfilter{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .actfilter button{background:var(--soft);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:9px 15px;font-weight:800}
+  .actfilter button.on{border-color:var(--amber);color:var(--amber2)}
 
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
   .toolbar .btn{flex:1;min-width:150px}
@@ -303,6 +322,7 @@
     <h1 id="propertyTitle"></h1>
     <p class="sub" id="propertySub">Tap a lock to manage its users.</p>
     <div id="lockBody"></div>
+    <div class="activity" id="propertyActivity"></div>
   </section>
 
   <!-- LOCK: USERS -->
@@ -320,7 +340,10 @@
       <button class="btn sec" type="button" id="refreshBtn">Refresh users</button>
     </div>
     <div class="sub" id="lockNote"></div>
+    <div class="details" id="lockDetails"></div>
+    <h2 style="font-size:20px;margin:18px 0 0">PIN users</h2>
     <div class="users" id="userList"></div>
+    <div class="activity" id="lockActivity"></div>
   </section>
 
   <!-- PEOPLE -->
@@ -622,6 +645,76 @@ const hasCap = (l, c) => capsOf(l).includes(c);
 const isResident = () => roleOf(me) === "resident";
 const canManageKeys = () => ["admin","client","agent"].includes(roleOf(me));
 const hubOnline = p => !!(p && (p.hub_online != null ? p.hub_online : p.online));
+let activityFilter = ""; /* lock_mac filter on property activity */
+
+function fmtAgo(ts){
+  if(!ts) return "";
+  const secs = Math.max(0, Math.floor(Date.now()/1000) - Number(ts));
+  if(secs < 60) return "just now";
+  if(secs < 3600) return Math.floor(secs/60) + " min ago";
+  if(secs < 86400) return Math.floor(secs/3600) + " h ago";
+  return Math.floor(secs/86400) + " d ago";
+}
+function lastActLine(act){
+  if(!act) return "";
+  return '<div class="lastact">Last activity: <b>' + esc(act.summary || "Lock activity") +
+    '</b> · ' + esc(fmtAgo(act.ts)) + '</div>';
+}
+const ACT_ICONS = {unlocked:"🔓", locked:"🔒", unlock_failed:"⚠️", jammed:"⚠️",
+  unavailable:"📴", available:"📶", user_added:"➕", user_deleted:"➖",
+  password_change:"🔑", verify_connection:"✓", refresh_users:"↻",
+  command_failed:"⚠️", other:"•"};
+function activityHtml(events, showLock){
+  if(!events || !events.length)
+    return '<div class="empty">No activity yet.<br>Unlocks, PIN use and changes will show here.</div>';
+  return '<div class="actlist">' + events.map(e => {
+    const meta = [fmtWhen(e.ts), fmtAgo(e.ts)];
+    if(showLock && e.lock_name) meta.push(e.lock_name);
+    if(e.detail) meta.push(e.detail);
+    return '<div class="act"><div class="ic">' + (ACT_ICONS[e.event_type] || "•") + '</div>' +
+      '<div class="who"><b>' + esc(e.summary || "Lock activity") + '</b>' +
+      '<span>' + esc(meta.filter(Boolean).join(" · ")) + '</span></div></div>';
+  }).join("") + '</div>';
+}
+async function loadActivity(elId, propertyId, lockMac, showLock){
+  const el = $(elId);
+  if(!el) return;
+  el.innerHTML = '<h2>Activity log</h2><p class="sub">Loading…</p>';
+  try{
+    const q = "?limit=50" + (lockMac ? "&lock_mac=" + encodeURIComponent(lockMac) : "");
+    const data = await api("/web/properties/" + propertyId + "/activity" + q);
+    el.innerHTML = '<h2>Activity log</h2>' +
+      '<p class="sub">Newest first. PIN values are never shown.</p>' +
+      activityHtml(data.events, showLock);
+  }catch(e){
+    el.innerHTML = '<h2>Activity log</h2><div class="empty">Could not load activity.<br>' +
+      esc(e.message) + '</div>';
+  }
+}
+async function loadPropertyActivity(){
+  const p = currentProperty;
+  const el = $("propertyActivity");
+  if(!p || !el) return;
+  const locks = locksOf(p);
+  const filterBtns = locks.length > 1
+    ? '<div class="actfilter"><button type="button" data-actfilter="" class="' +
+      (activityFilter ? "" : "on") + '">All locks</button>' +
+      locks.map(l => '<button type="button" data-actfilter="' + esc(l.lock_mac) +
+        '" class="' + (activityFilter === l.lock_mac ? "on" : "") + '">' +
+        esc(lockLabel(l)) + '</button>').join("") + '</div>'
+    : "";
+  el.innerHTML = '<h2>Activity log</h2>' + filterBtns + '<div id="propertyActList"></div>';
+  el.querySelectorAll("[data-actfilter]").forEach(b =>
+    b.addEventListener("click", () => { activityFilter = b.dataset.actfilter; loadPropertyActivity(); }));
+  const list = $("propertyActList");
+  try{
+    const q = "?limit=30" + (activityFilter ? "&lock_mac=" + encodeURIComponent(activityFilter) : "");
+    const data = await api("/web/properties/" + p.id + "/activity" + q);
+    list.innerHTML = activityHtml(data.events, !activityFilter);
+  }catch(e){
+    list.innerHTML = '<div class="empty">Could not load activity.<br>' + esc(e.message) + '</div>';
+  }
+}
 
 function fmtWhen(v){
   if(v == null || v === "") return "";
@@ -1049,6 +1142,7 @@ function renderDashboard(){
         ' · ' + userCount(p) + ' users</p>' +
       (p.client_name ? '<span class="pill">' + esc(p.client_name) + '</span>' : "") +
       '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Hub online" : "Hub offline") + '</span>' +
+      lastActLine(p.last_activity) +
       '<div class="go">Manage →</div></button>';
   }).join("") + '</div>';
   body.querySelectorAll("[data-property]").forEach(el =>
@@ -1077,23 +1171,29 @@ function renderProperty(){
   if(!locks.length){
     $("lockBody").innerHTML = '<div class="empty"><b>No locks on this property yet</b><br>' +
       'Ask your admin to link a lock from the hub.</div>';
+    $("propertyActivity").innerHTML = "";
     return;
   }
   $("lockBody").innerHTML = '<div class="tiles">' + locks.map((l, i) => {
     const bits = [usersOf(l).length + " users"];
     if(l.battery != null) bits.push("Battery " + l.battery + "%");
+    if(l.signal_dbm != null) bits.push("Signal " + l.signal_dbm + " dBm");
+    if(l.last_seen) bits.push("Seen " + fmtAgo(l.last_seen));
+    const online = hubOnline(p) && l.online !== false;
     return '<button class="tile" type="button" data-lock="' + i + '">' +
-      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
+      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (online ? "" : " warn") + '"></span></div>' +
       '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
       '<span class="pill">' + esc(l.lock_type_label || "Lock") + '</span>' +
       (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
-      '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Online" : "Offline") + '</span>' +
+      '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
       (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
       (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
+      lastActLine(l.last_activity) +
       '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div></button>';
   }).join("") + '</div>';
   $("lockBody").querySelectorAll("[data-lock]").forEach(el =>
     el.addEventListener("click", () => openLock(Number(el.dataset.lock))));
+  loadPropertyActivity();
 }
 
 /* ---------- Lock -> users ---------- */
@@ -1125,6 +1225,27 @@ function renderLock(){
   $("lockNote").textContent = isResident()
     ? "View only — your fixed key is set by the owner. Tenants cannot add, change or delete keys, and cannot unlock from here. Ask the owner if you need a new PIN."
     : "";
+  const detail = (label, value, small) =>
+    '<div class="detail"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' +
+    (small ? '<small>' + esc(small) + '</small>' : "") + '</div>';
+  const online = hubOnline(p) && l.online !== false;
+  $("lockDetails").innerHTML =
+    detail("Door", l.lock_state ? cap(l.lock_state) : "Unknown",
+           l.last_changed ? "Changed " + fmtAgo(l.last_changed) : "") +
+    detail("Battery", l.battery != null ? l.battery + "%" : "—") +
+    (l.signal_dbm != null
+      ? detail("Bluetooth signal", l.signal_dbm + " dBm", l.signal_source || "")
+      : detail("Connection", online ? "Online" : "Offline")) +
+    detail("Last seen", l.last_seen ? fmtAgo(l.last_seen) : "—",
+           l.last_seen ? fmtWhen(l.last_seen) : "") +
+    detail("Admin", l.admin_ready ? "Ready" : "Not ready") +
+    detail("PIN users", String(usersOf(l).length)) +
+    detail("Last unlocked by", l.last_unlocked_by || "—",
+           l.last_unlocked_at ? fmtWhen(l.last_unlocked_at) : "") +
+    detail("Last activity",
+           l.last_activity ? l.last_activity.summary : "—",
+           l.last_activity ? fmtWhen(l.last_activity.ts) : "");
+  loadActivity("lockActivity", p.id, l.lock_mac, false);
   const users = usersOf(l);
   $("userList").innerHTML = users.length ? users.map((u, i) => {
     const meta = [];
