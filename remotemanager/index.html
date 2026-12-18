@@ -286,7 +286,7 @@
   .roomsec .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   @media(min-width:640px){.roomsec .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media(min-width:960px){.roomsec .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  .roomsec .tile{height:126px;display:flex;flex-direction:column;overflow:hidden;padding:10px}
+  .roomsec .tile{height:152px;display:flex;flex-direction:column;overflow:hidden;padding:10px}
   .roomsec .tile h2{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .roomsec .tile .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .roomsec .tile .cardfoot{margin-top:auto}
@@ -299,6 +299,15 @@
   .devstate{margin:auto 0 0;color:var(--muted);font-size:12px;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .devstate b{color:var(--amber2)}
+  .tiletoggle{margin-top:7px;width:100%;min-height:34px;display:flex;align-items:center;
+    justify-content:center;gap:7px;background:var(--panel2);border:1px solid var(--border);
+    color:var(--text);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:900;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .tiletoggle:hover:not(:disabled){border-color:var(--amber);color:var(--amber2)}
+  .tiletoggle.on{background:rgba(245,169,0,.16);border-color:var(--amber);color:var(--amber2)}
+  .tiletoggle:disabled{opacity:.65;cursor:wait}
+  .tiletoggle .minispin{width:14px;height:14px;border-radius:50%;flex:none;
+    border:2px solid var(--border);border-top-color:var(--amber);animation:spin .8s linear infinite}
   .sheet.devsheet{max-width:620px}
   .devhead{display:flex;gap:10px;align-items:flex-start}
   .devhead .devicon{font-size:30px}
@@ -334,7 +343,7 @@
   @media(max-width:380px){
     .toolbar .btn{font-size:11px;padding:8px 6px}
     .logo{font-size:13px}
-    .roomsec .tile{height:122px;padding:9px}
+    .roomsec .tile{height:148px;padding:9px}
     .tile h2{font-size:13px}
     .devstate{font-size:11px}
   }
@@ -1537,6 +1546,22 @@ function primaryEntity(d){
       || ents.find(e => e.domain === "binary_sensor")
       || ents[0] || null;
 }
+const CONTROL_DOMAINS = ["switch","light","cover","climate"];
+function controllableEntities(d){
+  if(!canControlDevices()) return [];
+  return entitiesOf(d).filter(e => CONTROL_DOMAINS.includes(e.domain))
+    .sort((a,b) => CONTROL_DOMAINS.indexOf(a.domain) - CONTROL_DOMAINS.indexOf(b.domain));
+}
+function controlIsOn(e){
+  return ["on","open","opening","heat","cool","heat_cool","auto","dry","fan_only"]
+    .includes(String(e.state || "").toLowerCase());
+}
+function controlStateLabel(e){
+  const st = String(e.state || "").toLowerCase();
+  if(e.domain === "cover") return st === "open" ? "Open" : st === "closed" ? "Closed" : cap(st || "—");
+  if(e.domain === "climate") return st === "off" ? "Off" : cap(st || "—");
+  return st === "on" ? "On" : st === "off" ? "Off" : cap(st || "—");
+}
 function deviceCardHtml(d, i){
   const p = currentProperty;
   const online = d.online != null ? !!d.online : hubOnline(p);
@@ -1544,6 +1569,18 @@ function deviceCardHtml(d, i){
   const primary = primaryEntity(d);
   const state = primary ? entityStateText(primary) : (online ? "Online" : "Offline");
   const line = [state, batt != null ? "🔋 " + batt + "%" : ""].filter(Boolean).join(" · ");
+  const controls = controllableEntities(d);
+  const ctl = controls[0] || null;
+  const ctlOff = ctl && (!online || ["unavailable","unknown",""].includes(String(ctl.state || "").toLowerCase()));
+  const tileBtn = ctl
+    ? '<button class="tiletoggle' + (controlIsOn(ctl) ? " on" : "") + '" type="button" data-tile-toggle="' + i +
+      '" data-entity="' + esc(ctl.entity_id) + '" aria-pressed="' + (controlIsOn(ctl) ? "true" : "false") +
+      '" aria-label="Toggle ' + esc(ctl.name || deviceLabel(d)) + ', currently ' + esc(controlStateLabel(ctl)) + '"' +
+      (ctlOff ? " disabled" : "") + '><span aria-hidden="true">⏻</span> ' +
+      esc(ctlOff ? "Offline" : controlStateLabel(ctl)) +
+      (controls.length > 1 ? ' <span aria-hidden="true">· +' + (controls.length - 1) + '</span>' : "") +
+      '</button>'
+    : "";
   return '<div class="tile clickable devtile" role="button" tabindex="0" data-device="' + i +
     '" aria-label="' + esc(deviceLabel(d)) + ' details">' +
     '<div class="devtop"><span class="devicon">' + deviceIcon(d) + '</span>' +
@@ -1551,7 +1588,7 @@ function deviceCardHtml(d, i){
     '<h2 class="devname">' + esc(deviceLabel(d)) + '</h2>' +
     '<div class="devmeta"><span class="pill">' +
       esc(d.protocol_label || d.protocol || "Device") + '</span></div>' +
-    '<p class="devstate"><b>' + esc(line) + '</b></p></div>';
+    '<p class="devstate"><b>' + esc(line) + '</b></p>' + tileBtn + '</div>';
 }
 function roomNameOf(d){
   const room = roomsOf(currentProperty).find(r =>
@@ -1570,10 +1607,10 @@ function renderDeviceDetail(d){
   const batt = deviceBattery(d);
   const primary = primaryEntity(d);
   const ents = entitiesOf(d).slice().sort((a, b) =>
-    ((["switch","light"].includes(b.domain) ? 1 : 0) -
-     (["switch","light"].includes(a.domain) ? 1 : 0)));
+    ((CONTROL_DOMAINS.includes(b.domain) ? 1 : 0) -
+     (CONTROL_DOMAINS.includes(a.domain) ? 1 : 0)));
   const toggles = canControlDevices()
-    ? ents.filter(e => ["switch","light"].includes(e.domain)) : [];
+    ? ents.filter(e => CONTROL_DOMAINS.includes(e.domain)) : [];
   const detail = (label, value, small) =>
     '<div class="detail"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' +
     (small ? '<small>' + esc(small) + '</small>' : "") + '</div>';
@@ -1599,9 +1636,9 @@ function renderDeviceDetail(d){
     '</div>' +
     (toggles.length
       ? '<div class="devsec"><h3>Control</h3><div class="cardfoot">' + toggles.map(e =>
-          '<button class="togglebtn' + (e.state === "on" ? " on" : "") +
+          '<button class="togglebtn' + (controlIsOn(e) ? " on" : "") +
           '" type="button" data-detail-toggle="' + esc(e.entity_id) + '">' +
-          esc((e.name || "Power") + ": " + cap(String(e.state || "?"))) +
+          esc((e.name || "Power") + ": " + controlStateLabel(e)) +
           '</button>').join("") + '</div></div>'
       : "") +
     '<div class="devsec"><h3>Details</h3>' +
@@ -1728,13 +1765,22 @@ function bindPropertyCards(){
       }catch(e){ toast(e.message); renderProperty(); }
     }));
   body.querySelectorAll("[data-device]").forEach(el => {
-    const open = () => openDeviceDetail(
-      devicesOf(currentProperty)[Number(el.dataset.device)]);
+    const open = e => {
+      if(e && e.target.closest("button,select,input,a")) return;
+      openDeviceDetail(devicesOf(currentProperty)[Number(el.dataset.device)]);
+    };
     el.addEventListener("click", open);
     el.addEventListener("keydown", e => {
-      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
+      if(e.target.closest("button,select,input,a")) return;
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(e); }
     });
   });
+  body.querySelectorAll("[data-tile-toggle]").forEach(el =>
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      const d = devicesOf(currentProperty)[Number(el.dataset.tileToggle)];
+      toggleDevice(d, el.dataset.entity, el);
+    }));
   body.querySelectorAll("[data-room-rename]").forEach(el =>
     el.addEventListener("click", () => openRoomModal(
       roomsOf(currentProperty).find(r => String(r.id) === el.dataset.roomRename))));
@@ -2601,8 +2647,11 @@ function askRemoveDevice(d){
   openModal("confirmModal");
 }
 async function toggleDevice(d, entityId, btn){
-  if(!d || !entityId) return;
+  if(!d || !entityId || btn.disabled) return;
+  const originalHtml = btn.innerHTML;
   btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
+  btn.innerHTML = '<span class="minispin" aria-hidden="true"></span> Sending…';
   try{
     const created = await api("/web/devices/command", {method: "POST", body: {
       property_id: currentProperty.id, device_id: d.device_id,
@@ -2619,7 +2668,7 @@ async function toggleDevice(d, entityId, btn){
         if(DONE_STATES.includes(status) || FAILED_STATES.includes(status)) break;
       }
     }
-    if(FAILED_STATES.includes(status)) toast(deviceLabel(d) + " did not respond — try again.");
+    if(FAILED_STATES.includes(status)) toast(deviceLabel(d) + " did not respond — check it is online and try again.");
     else if(id != null && status && !DONE_STATES.includes(status))
       toast(deviceLabel(d) + " command still pending — refresh in a moment.");
     else toast(deviceLabel(d) + " toggled");
@@ -2630,8 +2679,10 @@ async function toggleDevice(d, entityId, btn){
       if(fresh) renderDeviceDetail(fresh);
     }
   }catch(e){
-    toast(e.message);
+    toast(e.message || ("Could not switch " + deviceLabel(d) + " — try again."));
+    btn.innerHTML = originalHtml;
     btn.disabled = false;
+    btn.removeAttribute("aria-busy");
   }
 }
 
