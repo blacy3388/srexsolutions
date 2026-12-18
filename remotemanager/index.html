@@ -167,6 +167,121 @@
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--amber);color:#111;font-weight:800;border-radius:999px;padding:13px 22px;z-index:60;transition:transform .25s;max-width:92vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
   footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
+
+  /* ===== Compact design ===== */
+  :root{--r:14px}
+  .bar{max-width:1080px;padding:7px 10px;gap:8px}
+  .logo{font-size:15px}.logo small{font-size:8px}
+  .chip{font-size:11px;padding:4px 9px}
+  .ghost{padding:6px 11px;font-size:13px}
+  .gearbtn{width:36px;height:36px;padding:0;font-size:19px;line-height:1;display:grid;place-items:center;flex:none}
+  main{padding:10px 10px 30px}
+  h1{font-size:20px;margin:4px 0 2px}
+  .sub{font-size:13px;margin:0 0 10px;line-height:1.4}
+  .btn{padding:9px 14px;font-size:12px}
+  .btn.block{padding:11px}
+  .back{padding:3px 0;font-size:14px}
+  .crumbs{font-size:12px;margin:1px 0 6px}
+  .login-wrap{margin-top:3vh}
+  .card{padding:16px 14px}
+  label{font-size:11px;margin:10px 0 5px}
+  .field{padding:10px 12px;font-size:15px;border-radius:10px}
+  .code{font-size:20px}
+  .note{font-size:12px;margin-top:9px}
+  .err{font-size:13px;min-height:16px;margin-top:7px}
+  .secret{padding:10px 12px;font-size:14px;border-radius:10px}
+  .warnbox{padding:9px 11px;font-size:13px;margin-top:10px;border-radius:10px}
+  .recovery li{padding:6px 8px;font-size:13px}
+  .rowbtns{gap:8px;margin-top:10px}.rowbtns .btn{min-width:110px}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}
+  @media(min-width:640px){.tiles{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:960px){.tiles{grid-template-columns:repeat(4,1fr)}}
+  .tile{padding:11px;border-radius:var(--r)}
+  .tile:hover{transform:none}
+  .tile h2{font-size:15px}
+  .dot{width:9px;height:9px;margin-top:4px;box-shadow:0 0 0 3px rgba(53,199,89,.15)}
+  .dot.warn{box-shadow:0 0 0 3px rgba(255,159,10,.15)}
+  .tile .meta{margin:5px 0 0;font-size:12px;line-height:1.4}
+  .tile .go{margin-top:7px;font-size:11px}
+  .pill{padding:2px 8px;font-size:10px;margin:6px 4px 0 0}
+  .lasterr{font-size:11px;margin-top:6px}
+  .lastact{font-size:11px;margin-top:6px}
+  .details{gap:6px;margin:9px 0}
+  .detail{padding:8px 10px;border-radius:11px}
+  .detail span{font-size:10px}
+  .detail b{font-size:14px;margin-top:2px}
+  .detail small{font-size:10px}
+  .activity{margin-top:14px}
+  .activity h2{font-size:16px;margin:0 0 2px}
+  .actlist{gap:5px;margin-top:7px}
+  .act{gap:8px;border-radius:11px;padding:7px 9px}
+  .act .ic{width:24px;height:24px;font-size:12px}
+  .act b{font-size:13px}.act span{font-size:11px}
+  .actfilter{gap:5px;margin-top:7px}
+  .actfilter button{padding:5px 10px;font-size:12px}
+  .toolbar{gap:6px;margin:0 0 10px}
+  .toolbar .btn{flex:1 1 auto;min-width:0;padding:8px 10px}
+  .users{gap:6px;margin-top:8px}
+  .user{gap:8px;border-radius:11px;padding:8px 10px}
+  .avatar{width:30px;height:30px;font-size:13px}
+  .user .who{min-width:100px}.user .who b{font-size:14px}.user .who span{font-size:11px}
+  .verified,.pending{font-size:11px}
+  .del{padding:5px 10px;font-size:12px}
+  .empty{padding:16px 14px;font-size:13px}.empty b{font-size:14px}
+  .person{gap:8px;border-radius:11px;padding:9px 10px;margin-top:6px}
+  .person .who{min-width:120px}.person span{font-size:11px}
+  .person-actions{gap:5px}.person-actions .del{min-width:80px;padding:7px 9px}
+  .checkrow{gap:8px;margin-top:9px;font-size:13px}
+  .checkrow input{width:18px;height:18px}
+  .sheet{border-radius:18px 18px 0 0;padding:16px 14px 18px}
+  @media(min-width:640px){.sheet{border-radius:18px}}
+  .sheet h2{font-size:18px}
+  .show{padding:0 12px;border-radius:10px;font-size:13px}
+  .typepick{gap:6px}.typepick button{padding:9px;border-radius:10px;font-size:13px}
+  .dates{gap:8px}
+  .actions{gap:8px;margin-top:14px}
+  .cmdstatus{gap:10px;margin-top:10px;padding:11px;border-radius:11px}
+  .cmdstatus b{font-size:14px}.cmdstatus span{font-size:12px}
+  .toast{bottom:14px;padding:9px 16px;font-size:13px}
+  footer{padding:0 10px 18px;font-size:11px}
+  /* Menu / rooms / devices */
+  .menu{display:grid;gap:6px;margin-top:8px}
+  .menuitem{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--panel2);
+    border:1px solid var(--border);color:var(--text);border-radius:11px;padding:10px 12px;font-weight:700;font-size:14px}
+  .menuitem:hover:not(:disabled){border-color:var(--amber);color:var(--amber2)}
+  .menuitem.danger:hover:not(:disabled){border-color:var(--bad);color:var(--bad)}
+  .menuitem small{margin-left:auto;color:var(--muted);font-weight:600;font-size:11px}
+  .hubinfo{background:var(--soft);border:1px solid var(--border);border-radius:11px;padding:9px 11px;
+    font-size:12px;line-height:1.55;color:var(--muted)}
+  .hubinfo b{color:var(--text)}
+  .roomsec{margin:0 0 14px}
+  .roomhead{display:flex;align-items:center;gap:6px;margin:0 0 7px}
+  .roomhead h2{font-size:16px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .roomhead .cnt{color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+  .mini{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;
+    padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+  .mini:hover:not(:disabled){border-color:var(--amber);color:var(--amber2)}
+  .mini.danger:hover:not(:disabled){border-color:var(--bad);color:var(--bad)}
+  .roomempty{color:var(--muted);font-size:12px;border:1px dashed var(--border);border-radius:11px;padding:10px;text-align:center}
+  .tile.clickable{cursor:pointer}
+  .cardfoot{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  select.mini{appearance:none;background:var(--soft);color:var(--text);flex:1;min-width:84px;padding:5px 8px}
+  .entities{margin:7px 0 0;display:grid;gap:3px}
+  .ent{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+  .ent b{color:var(--text);font-weight:700;white-space:nowrap}
+  .ent span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .togglebtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;
+    padding:6px 10px;font-size:11px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .togglebtn:hover:not(:disabled){border-color:var(--amber);color:var(--amber2)}
+  .togglebtn.on{border-color:var(--amber);color:var(--amber2)}
+  .pintoggle{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel);
+    border:1px solid var(--border);color:var(--text);border-radius:11px;padding:10px 12px;font-weight:800;font-size:15px;margin-top:10px}
+  .pintoggle:hover{border-color:var(--amber)}
+  .pintoggle .arrow{margin-left:auto;color:var(--amber)}
+  .devpick{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--border);
+    border-radius:11px;padding:9px 10px;margin-top:6px}
+  .devpick .who{flex:1;min-width:0}.devpick b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .devpick span{color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
@@ -175,9 +290,11 @@
     <div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div>
     <div class="spacer"></div>
     <span class="chip hidden" id="userChip"></span>
-    <button class="ghost" id="settingsBtn" type="button">⚙ Settings</button>
-    <button class="ghost hidden" id="passwordBtn" type="button">Password</button>
-    <button class="ghost hidden" id="logoutBtn" type="button">Log out</button>
+    <button class="ghost gearbtn hidden" id="gearBtn" type="button" aria-label="Settings menu" title="Settings">⚙</button>
+    <!-- Legacy buttons kept for their handlers; reached via the gear menu. -->
+    <button class="hidden" id="settingsBtn" type="button" aria-hidden="true" tabindex="-1">Settings</button>
+    <button class="hidden" id="passwordBtn" type="button" aria-hidden="true" tabindex="-1">Password</button>
+    <button class="hidden" id="logoutBtn" type="button" aria-hidden="true" tabindex="-1">Log out</button>
   </div>
 </header>
 
@@ -306,7 +423,7 @@
   <!-- DASHBOARD: PROPERTY TILES -->
   <section id="view-dashboard" class="hidden">
     <h1 id="dashTitle">Your properties</h1>
-    <p class="sub" id="dashSub">Tap a property to manage its locks.</p>
+    <p class="sub" id="dashSub">Tap a property to manage its locks and devices.</p>
     <div class="toolbar">
       <button class="btn sec" type="button" id="peopleBtn">👥 People</button>
       <button class="btn sec hidden" type="button" id="addPropertyBtn">＋ Add property</button>
@@ -321,6 +438,11 @@
     <div class="crumbs">Properties / <b id="crumbProperty"></b></div>
     <h1 id="propertyTitle"></h1>
     <p class="sub" id="propertySub">Tap a lock to manage its users.</p>
+    <div class="toolbar">
+      <button class="btn sec hidden" type="button" id="addRoomBtn">＋ Add room</button>
+      <button class="btn sec hidden" type="button" id="addDeviceBtn">＋ Add device</button>
+      <button class="btn sec" type="button" id="refreshPropertyBtn">Refresh</button>
+    </div>
     <div id="lockBody"></div>
     <div class="activity" id="propertyActivity"></div>
   </section>
@@ -341,8 +463,10 @@
     </div>
     <div class="sub" id="lockNote"></div>
     <div class="details" id="lockDetails"></div>
-    <h2 style="font-size:20px;margin:18px 0 0">PIN users</h2>
-    <div class="users" id="userList"></div>
+    <button class="pintoggle" type="button" id="pinUsersToggle" aria-expanded="false">
+      <span id="pinUsersLabel">PIN users (0)</span><span class="arrow" id="pinUsersArrow">▸</span>
+    </button>
+    <div class="users hidden" id="userList"></div>
     <div class="activity" id="lockActivity"></div>
   </section>
 
@@ -600,6 +724,91 @@
   </div>
 </div>
 
+
+<!-- GEAR MENU MODAL -->
+<div class="overlay hidden" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="sheet">
+    <h2 id="menuTitle">⚙ Settings</h2>
+    <p class="sub" id="menuWho"></p>
+    <div class="menu">
+      <button class="menuitem hidden" type="button" id="menuEmailBtn">✉️ Email settings<small>Admin</small></button>
+      <button class="menuitem" type="button" id="menuPasswordBtn">🔑 Password</button>
+      <button class="menuitem" type="button" id="menuPeopleBtn">👥 People</button>
+      <button class="menuitem" type="button" id="menuHubBtn">📡 Hub info</button>
+      <div class="hubinfo hidden" id="hubInfoBox"></div>
+      <button class="menuitem hidden" type="button" id="menuRenamePropertyBtn">✎ Rename property</button>
+      <button class="menuitem" type="button" id="menuAutomationBtn" disabled>🤖 Automation<small>Coming later</small></button>
+      <button class="menuitem danger" type="button" id="menuLogoutBtn">Log out</button>
+      <button class="menuitem" type="button" data-close="menuModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENAME PROPERTY MODAL -->
+<div class="overlay hidden" id="renamePropertyModal" role="dialog" aria-modal="true" aria-labelledby="renamePropertyTitle">
+  <div class="sheet">
+    <h2 id="renamePropertyTitle">Rename property</h2>
+    <form id="renamePropertyForm">
+      <label for="renamePropertyName">Property name</label>
+      <input class="field" id="renamePropertyName" maxlength="80" required>
+      <div class="err" id="renamePropertyErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="renamePropertyModal">Cancel</button>
+        <button class="btn block" type="submit">Save name</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD / RENAME ROOM MODAL -->
+<div class="overlay hidden" id="roomModal" role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+  <div class="sheet">
+    <h2 id="roomTitle">Add room</h2>
+    <form id="roomForm">
+      <label for="roomName">Room name</label>
+      <input class="field" id="roomName" maxlength="80" placeholder="e.g. Kitchen" required>
+      <div class="err" id="roomErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="roomModal">Cancel</button>
+        <button class="btn block" type="submit" id="roomSubmitBtn">Add room</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD DEVICE MODAL (admin) -->
+<div class="overlay hidden" id="addDeviceModal" role="dialog" aria-modal="true" aria-labelledby="addDeviceTitle">
+  <div class="sheet">
+    <h2 id="addDeviceTitle">Add device</h2>
+    <p class="sub" id="addDeviceSub">Devices the hub reports that are not on a property yet.</p>
+    <label for="addDeviceRoom">Room</label>
+    <select class="field" id="addDeviceRoom"></select>
+    <div class="err" id="addDeviceErr"></div>
+    <div id="addDeviceList"></div>
+    <div class="actions single">
+      <button class="btn sec block" type="button" data-close="addDeviceModal">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENAME DEVICE MODAL -->
+<div class="overlay hidden" id="renameDeviceModal" role="dialog" aria-modal="true" aria-labelledby="renameDeviceTitle">
+  <div class="sheet">
+    <h2 id="renameDeviceTitle">Rename device</h2>
+    <form id="renameDeviceForm">
+      <label for="renameDeviceName">Device name</label>
+      <input class="field" id="renameDeviceName" maxlength="80">
+      <label for="renameDeviceRoom">Room</label>
+      <select class="field" id="renameDeviceRoom"></select>
+      <div class="err" id="renameDeviceErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="renameDeviceModal">Cancel</button>
+        <button class="btn block" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -629,6 +838,10 @@ let recoveryCodes = [];
 let tempPassword = "";
 let lastEmailStatus = null;
 let doorAction = "unlock";
+let unassignedDevices = [];   /* admin: hub devices not on a property */
+let pinUsersOpen = false;
+let roomTarget = null;        /* room being renamed, null = adding */
+let renameDeviceTarget = null;
 let resetToken = "";
 
 const $ = id => document.getElementById(id);
@@ -645,11 +858,20 @@ const hasCap = (l, c) => capsOf(l).includes(c);
 const isResident = () => roleOf(me) === "resident";
 const canManageKeys = () => ["admin","client","agent"].includes(roleOf(me));
 const hubOnline = p => !!(p && (p.hub_online != null ? p.hub_online : p.online));
+const roomsOf = p => (p && Array.isArray(p.rooms)) ? p.rooms : [];
+const devicesOf = p => (p && Array.isArray(p.devices)) ? p.devices : [];
+const entitiesOf = d => (d && Array.isArray(d.entities)) ? d.entities : [];
+const canEditRooms = () => ["admin","client"].includes(roleOf(me));
+const canControlDevices = () => ["admin","client","agent"].includes(roleOf(me));
+const deviceLabel = d => (d && (d.name || d.device_id)) || "Device";
 let activityFilter = ""; /* lock_mac filter on property activity */
 
 function fmtAgo(ts){
   if(!ts) return "";
-  const secs = Math.max(0, Math.floor(Date.now()/1000) - Number(ts));
+  let t = Number(ts);
+  if(isNaN(t)){ const d = new Date(ts); if(isNaN(d.getTime())) return String(ts); t = d.getTime()/1000; }
+  if(t > 1e12) t = t/1000;
+  const secs = Math.max(0, Math.floor(Date.now()/1000) - t);
   if(secs < 60) return "just now";
   if(secs < 3600) return Math.floor(secs/60) + " min ago";
   if(secs < 86400) return Math.floor(secs/3600) + " h ago";
@@ -787,9 +1009,8 @@ function show(view){
   currentView = view;
   VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
   const signedIn = !!me && ["dashboard","property","lock","people"].includes(view);
-  $("logoutBtn").classList.toggle("hidden", !signedIn);
-  $("passwordBtn").classList.toggle("hidden", !signedIn);
-  $("settingsBtn").classList.toggle("hidden", !(signedIn && roleOf(me) === "admin"));
+  $("gearBtn").classList.toggle("hidden", !signedIn);
+  /* Legacy header buttons stay hidden; the gear menu drives them. */
   $("userChip").classList.toggle("hidden", !signedIn);
   if(signedIn){
     $("userChip").innerHTML = esc(me.name || me.username || me.email || "") +
@@ -1036,7 +1257,7 @@ $("logoutBtn").addEventListener("click", async () => {
   let errMsg = "";
   try{ await api("/web/logout", {method: "POST", body: {}}); }
   catch(e){ errMsg = e.message; }
-  csrf = null; me = null; properties = []; people = []; hubs = [];
+  csrf = null; me = null; properties = []; people = []; hubs = []; unassignedDevices = [];
   currentProperty = null; currentLock = null;
   pendingMustChangePassword = false;
   document.querySelectorAll(".overlay").forEach(el => el.classList.add("hidden"));
@@ -1091,11 +1312,11 @@ function renderDashboardShell(){
       ? "Tap your property to view your lock. Your key is set by the owner."
       : "Tap a property to manage its locks.";
   $("addPropertyBtn").classList.toggle("hidden", !admin);
-  $("settingsBtn").classList.toggle("hidden", !admin);
 }
 async function refreshProperties(){
   const data = await api("/web/properties");
   properties = Array.isArray(data.properties) ? data.properties : [];
+  unassignedDevices = Array.isArray(data.unassigned_devices) ? data.unassigned_devices : [];
   /* Re-bind the open property/lock to the fresh objects. */
   if(currentProperty){
     const p = properties.find(x => String(x.id) === String(currentProperty.id));
@@ -1136,10 +1357,13 @@ function renderDashboard(){
   }
   body.innerHTML = '<div class="tiles">' + properties.map((p, i) => {
     const locks = locksOf(p);
+    const counts = [locks.length + ' lock' + (locks.length === 1 ? "" : "s")];
+    if(Array.isArray(p.devices)) counts.push(p.devices.length + ' device' + (p.devices.length === 1 ? "" : "s"));
+    if(Array.isArray(p.rooms)) counts.push(p.rooms.length + ' room' + (p.rooms.length === 1 ? "" : "s"));
+    counts.push(userCount(p) + ' users');
     return '<button class="tile" type="button" data-property="' + i + '">' +
       '<div class="top"><h2>' + esc(p.name) + '</h2><span class="dot' + (hubOnline(p) ? "" : " warn") + '"></span></div>' +
-      '<p class="meta">' + locks.length + ' lock' + (locks.length === 1 ? "" : "s") +
-        ' · ' + userCount(p) + ' users</p>' +
+      '<p class="meta">' + esc(counts.join(" · ")) + '</p>' +
       (p.client_name ? '<span class="pill">' + esc(p.client_name) + '</span>' : "") +
       '<span class="pill' + (hubOnline(p) ? " amber" : "") + '">' + (hubOnline(p) ? "Hub online" : "Hub offline") + '</span>' +
       lastActLine(p.last_activity) +
@@ -1160,44 +1384,176 @@ function openProperty(index){
   renderProperty();
   show("property");
 }
+function roomOptions(selected){
+  return '<option value="">Unassigned</option>' + roomsOf(currentProperty).map(r =>
+    '<option value="' + esc(r.id) + '"' +
+    (String(selected == null ? "" : selected) === String(r.id) ? " selected" : "") +
+    '>' + esc(r.name) + '</option>').join("");
+}
+function lockTileHtml(l, i){
+  const p = currentProperty;
+  const bits = [usersOf(l).length + " users"];
+  if(l.battery != null) bits.push("Battery " + l.battery + "%");
+  if(l.signal_dbm != null) bits.push(l.signal_dbm + " dBm");
+  if(l.last_seen) bits.push("Seen " + fmtAgo(l.last_seen));
+  const online = hubOnline(p) && l.online !== false;
+  return '<div class="tile clickable" role="button" tabindex="0" data-lock="' + i + '">' +
+    '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (online ? "" : " warn") + '"></span></div>' +
+    '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
+    '<span class="pill">' + esc(l.lock_type_label || "Lock") + '</span>' +
+    (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
+    '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
+    (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
+    (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
+    lastActLine(l.last_activity) +
+    (canEditRooms()
+      ? '<div class="cardfoot"><select class="mini" data-lock-room="' + i +
+        '" aria-label="Room for ' + esc(lockLabel(l)) + '">' + roomOptions(l.room_id) + '</select></div>'
+      : "") +
+    '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div></div>';
+}
+function deviceBattery(d){
+  if(d.battery != null) return d.battery;
+  const e = entitiesOf(d).find(x => x.device_class === "battery" && x.state != null && x.state !== "unavailable");
+  return e ? e.state : null;
+}
+function deviceCardHtml(d, i){
+  const p = currentProperty;
+  const online = d.online != null ? !!d.online : hubOnline(p);
+  const ents = entitiesOf(d).slice().sort((a, b) =>
+    ((["switch","light"].includes(b.domain) ? 1 : 0) - (["switch","light"].includes(a.domain) ? 1 : 0)));
+  const shown = ents.filter(e => e.state != null && e.state !== "").slice(0, 4);
+  const toggles = canControlDevices()
+    ? ents.filter(e => ["switch","light"].includes(e.domain)) : [];
+  const meta = [d.manufacturer, d.model, d.platform, d.area].filter(Boolean).join(" · ");
+  const batt = deviceBattery(d);
+  const foot = [];
+  if(batt != null) foot.push("Battery " + batt + "%");
+  if(d.last_seen) foot.push("Seen " + fmtAgo(d.last_seen));
+  return '<div class="tile">' +
+    '<div class="top"><h2>' + esc(deviceLabel(d)) + '</h2><span class="dot' + (online ? "" : " warn") + '"></span></div>' +
+    '<span class="pill">' + esc(d.protocol_label || d.protocol || "Device") + '</span>' +
+    '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
+    (meta ? '<p class="meta">' + esc(meta) + '</p>' : "") +
+    (shown.length ? '<div class="entities">' + shown.map(e =>
+      '<div class="ent"><span>' + esc(e.name || e.entity_id) + '</span><b>' +
+      esc(cap(String(e.state)) + (e.unit ? " " + e.unit : "")) + '</b></div>').join("") + '</div>' : "") +
+    (foot.length ? '<p class="meta">' + esc(foot.join(" · ")) + '</p>' : "") +
+    (toggles.length ? '<div class="cardfoot">' + toggles.map(e =>
+      '<button class="togglebtn' + (e.state === "on" ? " on" : "") + '" type="button" data-toggle-device="' + i +
+      '" data-entity="' + esc(e.entity_id) + '">' +
+      esc((e.name || "Power") + ": " + cap(String(e.state || "?"))) + '</button>').join("") + '</div>' : "") +
+    ((canEditRooms() || roleOf(me) === "admin")
+      ? '<div class="cardfoot">' +
+        (canEditRooms()
+          ? '<select class="mini" data-device-room="' + i + '" aria-label="Room for ' +
+            esc(deviceLabel(d)) + '">' + roomOptions(d.room_id) + '</select>' +
+            '<button class="mini" type="button" data-rename-device="' + i + '">✎ Rename</button>'
+          : "") +
+        (roleOf(me) === "admin"
+          ? '<button class="mini danger" type="button" data-remove-device="' + i + '">Remove</button>' : "") +
+        '</div>'
+      : "") +
+    '</div>';
+}
+function roomSectionHtml(room, locks, devices){
+  const head = room
+    ? '<div class="roomhead"><h2>' + esc(room.name) + '</h2>' +
+      '<span class="cnt">' + locks.length + ' locks · ' + devices.length + ' devices</span>' +
+      (canEditRooms()
+        ? '<button class="mini" type="button" data-room-rename="' + esc(room.id) + '">✎ Rename</button>' +
+          '<button class="mini danger" type="button" data-room-delete="' + esc(room.id) + '">Delete</button>'
+        : "") + '</div>'
+    : '<div class="roomhead"><h2>Unassigned</h2>' +
+      '<span class="cnt">' + locks.length + ' locks · ' + devices.length + ' devices</span></div>';
+  const cards = locks.map(x => lockTileHtml(x.l, x.i)).join("") +
+                devices.map(x => deviceCardHtml(x.d, x.i)).join("");
+  return '<section class="roomsec">' + head +
+    (cards ? '<div class="tiles">' + cards + '</div>'
+           : '<div class="roomempty">Nothing in this room yet.</div>') + '</section>';
+}
 function renderProperty(){
   const p = currentProperty;
   $("crumbProperty").textContent = p.name || "";
   $("propertyTitle").textContent = p.name || "";
   $("propertySub").textContent = (p.client_name ? p.client_name + " · " : "") +
-    (hubOnline(p) ? "Hub online. " : "Hub offline — users shown from last sync. ") +
+    (hubOnline(p) ? "Hub online. " : "Hub offline — shown from last sync. ") +
     (isResident() ? "Tap your lock to view it." : "Tap a lock to manage its users.");
-  const locks = locksOf(p);
-  if(!locks.length){
-    $("lockBody").innerHTML = '<div class="empty"><b>No locks on this property yet</b><br>' +
-      'Ask your admin to link a lock from the hub.</div>';
-    $("propertyActivity").innerHTML = "";
+  $("addRoomBtn").classList.toggle("hidden", !canEditRooms());
+  $("addDeviceBtn").classList.toggle("hidden", roleOf(me) !== "admin");
+  const locks = locksOf(p).map((l, i) => ({l, i}));
+  const devices = devicesOf(p).map((d, i) => ({d, i}));
+  const rooms = roomsOf(p);
+  if(!locks.length && !devices.length && !rooms.length){
+    $("lockBody").innerHTML = '<div class="empty"><b>No locks or devices on this property yet</b><br>' +
+      (roleOf(me) === "admin"
+        ? 'Tap <b>Add device</b> to assign one from the hub, or link a lock first.'
+        : 'Ask your admin to link a lock or device from the hub.') + '</div>';
+    loadPropertyActivity();
     return;
   }
-  $("lockBody").innerHTML = '<div class="tiles">' + locks.map((l, i) => {
-    const bits = [usersOf(l).length + " users"];
-    if(l.battery != null) bits.push("Battery " + l.battery + "%");
-    if(l.signal_dbm != null) bits.push("Signal " + l.signal_dbm + " dBm");
-    if(l.last_seen) bits.push("Seen " + fmtAgo(l.last_seen));
-    const online = hubOnline(p) && l.online !== false;
-    return '<button class="tile" type="button" data-lock="' + i + '">' +
-      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (online ? "" : " warn") + '"></span></div>' +
-      '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
-      '<span class="pill">' + esc(l.lock_type_label || "Lock") + '</span>' +
-      (l.lock_state ? '<span class="pill' + (l.lock_state === "locked" ? " amber" : "") + '">' + esc(cap(l.lock_state)) + '</span>' : "") +
-      '<span class="pill' + (online ? " amber" : "") + '">' + (online ? "Online" : "Offline") + '</span>' +
-      (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
-      (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
-      lastActLine(l.last_activity) +
-      '<div class="go">' + (isResident() ? "View lock →" : "Manage →") + '</div></button>';
-  }).join("") + '</div>';
-  $("lockBody").querySelectorAll("[data-lock]").forEach(el =>
-    el.addEventListener("click", () => openLock(Number(el.dataset.lock))));
+  const inRoom = (x, room) => String(x.room_id == null ? "" : x.room_id) === String(room.id);
+  const roomIds = rooms.map(r => String(r.id));
+  const unLocks = locks.filter(x => !roomIds.includes(String(x.l.room_id == null ? "" : x.l.room_id)));
+  const unDevices = devices.filter(x => !roomIds.includes(String(x.d.room_id == null ? "" : x.d.room_id)));
+  let html = rooms.map(room => roomSectionHtml(room,
+    locks.filter(x => inRoom(x.l, room)), devices.filter(x => inRoom(x.d, room)))).join("");
+  if(unLocks.length || unDevices.length || !rooms.length)
+    html += roomSectionHtml(null, unLocks, unDevices);
+  $("lockBody").innerHTML = html;
+  bindPropertyCards();
   loadPropertyActivity();
+}
+function bindPropertyCards(){
+  const body = $("lockBody");
+  body.querySelectorAll("[data-lock]").forEach(el => {
+    const open = e => {
+      if(e.target.closest("button,select,input,a")) return;
+      openLock(Number(el.dataset.lock));
+    };
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(e); } });
+  });
+  body.querySelectorAll("[data-lock-room]").forEach(el =>
+    el.addEventListener("change", async () => {
+      const l = locksOf(currentProperty)[Number(el.dataset.lockRoom)];
+      el.disabled = true;
+      try{
+        await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/locks/room",
+          {method: "POST", body: {lock_mac: l.lock_mac, room_id: el.value || null}});
+        await refreshProperties(); toast(lockLabel(l) + " moved");
+      }catch(e){ toast(e.message); renderProperty(); }
+    }));
+  body.querySelectorAll("[data-device-room]").forEach(el =>
+    el.addEventListener("change", async () => {
+      const d = devicesOf(currentProperty)[Number(el.dataset.deviceRoom)];
+      el.disabled = true;
+      try{
+        await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/rename",
+          {method: "POST", body: {device_id: d.device_id, name: d.name || d.device_id, room_id: el.value || null}});
+        await refreshProperties(); toast(deviceLabel(d) + " moved");
+      }catch(e){ toast(e.message); renderProperty(); }
+    }));
+  body.querySelectorAll("[data-toggle-device]").forEach(el =>
+    el.addEventListener("click", () => toggleDevice(
+      devicesOf(currentProperty)[Number(el.dataset.toggleDevice)], el.dataset.entity, el)));
+  body.querySelectorAll("[data-rename-device]").forEach(el =>
+    el.addEventListener("click", () => openRenameDevice(
+      devicesOf(currentProperty)[Number(el.dataset.renameDevice)])));
+  body.querySelectorAll("[data-remove-device]").forEach(el =>
+    el.addEventListener("click", () => askRemoveDevice(
+      devicesOf(currentProperty)[Number(el.dataset.removeDevice)])));
+  body.querySelectorAll("[data-room-rename]").forEach(el =>
+    el.addEventListener("click", () => openRoomModal(
+      roomsOf(currentProperty).find(r => String(r.id) === el.dataset.roomRename))));
+  body.querySelectorAll("[data-room-delete]").forEach(el =>
+    el.addEventListener("click", () => askDeleteRoom(
+      roomsOf(currentProperty).find(r => String(r.id) === el.dataset.roomDelete))));
 }
 
 /* ---------- Lock -> users ---------- */
 function openLock(index){
+  pinUsersOpen = false;
   currentLock = locksOf(currentProperty)[index];
   renderLock();
   show("lock");
@@ -1247,6 +1603,10 @@ function renderLock(){
            l.last_activity ? fmtWhen(l.last_activity.ts) : "");
   loadActivity("lockActivity", p.id, l.lock_mac, false);
   const users = usersOf(l);
+  $("pinUsersLabel").textContent = "PIN users (" + users.length + ")";
+  $("pinUsersArrow").textContent = pinUsersOpen ? "▾" : "▸";
+  $("pinUsersToggle").setAttribute("aria-expanded", pinUsersOpen ? "true" : "false");
+  $("userList").classList.toggle("hidden", !pinUsersOpen);
   $("userList").innerHTML = users.length ? users.map((u, i) => {
     const meta = [];
     if(u.slot != null) meta.push("Slot " + u.slot);
@@ -1266,6 +1626,12 @@ function renderLock(){
     el.addEventListener("click", () => askDelete(Number(el.dataset.delete))));
 }
 $("backToProperty").addEventListener("click", () => { renderProperty(); show("property"); });
+$("pinUsersToggle").addEventListener("click", () => {
+  pinUsersOpen = !pinUsersOpen;
+  $("pinUsersArrow").textContent = pinUsersOpen ? "▾" : "▸";
+  $("pinUsersToggle").setAttribute("aria-expanded", pinUsersOpen ? "true" : "false");
+  $("userList").classList.toggle("hidden", !pinUsersOpen);
+});
 
 /* ---------- Lock commands (queued to the hub, then polled) ---------- */
 const DONE_STATES = ["done","completed","complete","success","succeeded","ok"];
@@ -1852,6 +2218,225 @@ $("addPropertyForm").addEventListener("submit", async e => {
   }catch(err){ $("propErr").textContent = err.message; }
   setBusy(e.target, false);
 });
+
+
+/* ---------- Gear menu ---------- */
+function openMenu(){
+  $("menuWho").textContent = me
+    ? (me.name || me.username || me.email || "") + " · " + cap(roleOf(me)) : "";
+  $("menuEmailBtn").classList.toggle("hidden", roleOf(me) !== "admin");
+  $("menuRenamePropertyBtn").classList.toggle("hidden",
+    !(currentProperty && canEditRooms() && ["property","lock"].includes(currentView)));
+  $("hubInfoBox").classList.add("hidden");
+  $("hubInfoBox").innerHTML = "";
+  openModal("menuModal");
+}
+$("gearBtn").addEventListener("click", openMenu);
+$("menuEmailBtn").addEventListener("click", () => { closeModal("menuModal"); $("settingsBtn").click(); });
+$("menuPasswordBtn").addEventListener("click", () => { closeModal("menuModal"); $("passwordBtn").click(); });
+$("menuPeopleBtn").addEventListener("click", () => { closeModal("menuModal"); openPeople(); });
+$("menuLogoutBtn").addEventListener("click", () => { closeModal("menuModal"); $("logoutBtn").click(); });
+$("menuHubBtn").addEventListener("click", async () => {
+  const box = $("hubInfoBox");
+  box.classList.remove("hidden");
+  const lines = [];
+  if(currentProperty){
+    const hubId = currentProperty.hub_id || currentProperty.hub || "";
+    lines.push("<b>" + esc(currentProperty.name || "Property") + "</b> — hub " +
+      (hubOnline(currentProperty) ? "online" : "offline") +
+      (hubId ? " · " + esc(hubId) : "") +
+      (currentProperty.hub_last_seen || currentProperty.last_seen
+        ? " · last seen " + esc(fmtAgo(currentProperty.hub_last_seen || currentProperty.last_seen)) : ""));
+  }
+  box.innerHTML = lines.length ? lines.join("<br>") : "Open a property to see its hub.";
+  if(roleOf(me) === "admin"){
+    try{
+      const data = await api("/web/hubs");
+      hubs = Array.isArray(data.hubs) ? data.hubs : [];
+      const hubLines = hubs.length ? hubs.map(h =>
+        "<b>" + esc(h.hub_id || h.id || "Hub") + "</b> — " + (h.online ? "online" : "offline") +
+        (h.last_seen ? " · last seen " + esc(fmtAgo(h.last_seen)) : "")).join("<br>")
+        : "No hubs connected yet.";
+      box.innerHTML = (lines.length ? lines.join("<br>") + "<br>" : "") + hubLines;
+    }catch(e){
+      if(!lines.length) box.textContent = e.message;
+    }
+  }
+});
+$("menuRenamePropertyBtn").addEventListener("click", () => {
+  if(!currentProperty) return;
+  closeModal("menuModal");
+  $("renamePropertyName").value = currentProperty.name || "";
+  $("renamePropertyErr").textContent = "";
+  openModal("renamePropertyModal");
+  $("renamePropertyName").focus();
+});
+$("renamePropertyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("renamePropertyErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/rename",
+      {method: "POST", body: {name: $("renamePropertyName").value.trim()}});
+    closeModal("renamePropertyModal");
+    await refreshProperties();
+    toast("Property renamed");
+  }catch(err){ $("renamePropertyErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
+/* ---------- Rooms ---------- */
+function openRoomModal(room){
+  roomTarget = room || null;
+  $("roomTitle").textContent = room ? "Rename room" : "Add room";
+  $("roomSubmitBtn").textContent = room ? "Save name" : "Add room";
+  $("roomName").value = room ? (room.name || "") : "";
+  $("roomErr").textContent = "";
+  openModal("roomModal");
+  $("roomName").focus();
+}
+$("addRoomBtn").addEventListener("click", () => openRoomModal(null));
+$("roomForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("roomErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const base = "/web/properties/" + encodeURIComponent(currentProperty.id) + "/rooms";
+    await api(roomTarget ? base + "/" + encodeURIComponent(roomTarget.id) + "/rename" : base,
+      {method: "POST", body: {name: $("roomName").value.trim()}});
+    closeModal("roomModal");
+    await refreshProperties();
+    toast(roomTarget ? "Room renamed" : "Room added");
+    roomTarget = null;
+  }catch(err){ $("roomErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+function askDeleteRoom(room){
+  if(!room) return;
+  $("confirmTitle").textContent = "Delete room " + (room.name || "") + "?";
+  $("confirmSub").textContent = "Locks and devices in it move to Unassigned. Nothing is removed from the hub.";
+  $("confirmBtn").textContent = "Delete room";
+  $("confirmBtn").className = "btn danger block";
+  $("confirmErr").textContent = "";
+  confirmAction = async () => {
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+      "/rooms/" + encodeURIComponent(room.id) + "/delete", {method: "POST", body: {}});
+    await refreshProperties();
+    toast("Room deleted");
+  };
+  openModal("confirmModal");
+}
+
+/* ---------- Devices ---------- */
+function renderAddDeviceList(){
+  const keepRoom = $("addDeviceRoom").value;
+  $("addDeviceRoom").innerHTML = roomOptions(keepRoom || null);
+  $("addDeviceSub").textContent = "Add to " + (currentProperty.name || "this property") +
+    " — devices the hub reports that are not on a property yet.";
+  $("addDeviceList").innerHTML = unassignedDevices.length
+    ? unassignedDevices.map((d, i) => {
+        const meta = [d.protocol_label || d.protocol, d.manufacturer, d.model, d.area]
+          .filter(Boolean).join(" · ");
+        return '<div class="devpick"><div class="who"><b>' + esc(deviceLabel(d)) + '</b>' +
+          (meta ? '<span>' + esc(meta) + '</span>' : "") + '</div>' +
+          '<span class="dot' + (d.online === false ? " warn" : "") + '"></span>' +
+          '<button class="mini" type="button" data-add-device="' + i + '">＋ Add</button></div>';
+      }).join("")
+    : '<div class="empty">No unassigned devices.<br>Everything the hub reports is already on a property.</div>';
+  $("addDeviceList").querySelectorAll("[data-add-device]").forEach(el =>
+    el.addEventListener("click", async () => {
+      const d = unassignedDevices[Number(el.dataset.addDevice)];
+      el.disabled = true;
+      $("addDeviceErr").textContent = "";
+      try{
+        await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices",
+          {method: "POST", body: {device_id: d.device_id, room_id: $("addDeviceRoom").value || null}});
+        await refreshProperties();
+        renderAddDeviceList();
+        toast(deviceLabel(d) + " added");
+      }catch(e){ $("addDeviceErr").textContent = e.message; el.disabled = false; }
+    }));
+}
+$("addDeviceBtn").addEventListener("click", async () => {
+  $("addDeviceErr").textContent = "";
+  try{ await refreshProperties(); }catch(e){ /* use cached list */ }
+  renderAddDeviceList();
+  openModal("addDeviceModal");
+});
+$("refreshPropertyBtn").addEventListener("click", async () => {
+  try{ await refreshProperties(); toast("Refreshed"); }
+  catch(e){ toast(e.message); }
+});
+function openRenameDevice(d){
+  if(!d) return;
+  renameDeviceTarget = d;
+  $("renameDeviceName").value = d.name || "";
+  $("renameDeviceRoom").innerHTML = roomOptions(d.room_id);
+  $("renameDeviceErr").textContent = "";
+  openModal("renameDeviceModal");
+  $("renameDeviceName").focus();
+}
+$("renameDeviceForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if(!renameDeviceTarget) return;
+  $("renameDeviceErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/rename",
+      {method: "POST", body: {device_id: renameDeviceTarget.device_id,
+        name: $("renameDeviceName").value.trim() || renameDeviceTarget.name || renameDeviceTarget.device_id,
+        room_id: $("renameDeviceRoom").value || null}});
+    closeModal("renameDeviceModal");
+    renameDeviceTarget = null;
+    await refreshProperties();
+    toast("Device saved");
+  }catch(err){ $("renameDeviceErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+function askRemoveDevice(d){
+  if(!d) return;
+  $("confirmTitle").textContent = "Remove " + deviceLabel(d) + "?";
+  $("confirmSub").textContent = "It leaves this property and goes back to unassigned. The device itself is not changed.";
+  $("confirmBtn").textContent = "Remove device";
+  $("confirmBtn").className = "btn danger block";
+  $("confirmErr").textContent = "";
+  confirmAction = async () => {
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) + "/devices/remove",
+      {method: "POST", body: {device_id: d.device_id}});
+    await refreshProperties();
+    toast(deviceLabel(d) + " removed");
+  };
+  openModal("confirmModal");
+}
+async function toggleDevice(d, entityId, btn){
+  if(!d || !entityId) return;
+  btn.disabled = true;
+  try{
+    const created = await api("/web/devices/command", {method: "POST", body: {
+      property_id: currentProperty.id, device_id: d.device_id,
+      entity_id: entityId, action: "toggle"}});
+    const id = created.command_id != null ? created.command_id : created.id;
+    let status = String(created.status || "").toLowerCase();
+    if(id != null && !DONE_STATES.includes(status) && !FAILED_STATES.includes(status)){
+      toast("Sending to " + deviceLabel(d) + "…");
+      const started = Date.now();
+      while(Date.now() - started < 20000){
+        await sleep(1500);
+        const polled = await api("/web/commands/" + encodeURIComponent(id));
+        status = String(polled.status || "pending").toLowerCase();
+        if(DONE_STATES.includes(status) || FAILED_STATES.includes(status)) break;
+      }
+    }
+    if(FAILED_STATES.includes(status)) toast(deviceLabel(d) + " did not respond — try again.");
+    else if(id != null && status && !DONE_STATES.includes(status))
+      toast(deviceLabel(d) + " command still pending — refresh in a moment.");
+    else toast(deviceLabel(d) + " toggled");
+    await refreshProperties();
+  }catch(e){
+    toast(e.message);
+    btn.disabled = false;
+  }
+}
 
 /* ---------- Modal + navigation wiring ---------- */
 document.querySelectorAll("[data-close]").forEach(el =>
