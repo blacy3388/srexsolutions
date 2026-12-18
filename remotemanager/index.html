@@ -254,6 +254,7 @@
     <div class="toolbar">
       <button class="btn sec" type="button" id="peopleBtn">👥 People</button>
       <button class="btn sec hidden" type="button" id="addPropertyBtn">＋ Add property</button>
+      <button class="btn sec hidden" type="button" id="settingsBtn">⚙ Settings</button>
       <button class="btn sec" type="button" id="refreshDashBtn">Refresh</button>
     </div>
     <div id="dashBody"></div>
@@ -358,7 +359,7 @@
 <div class="overlay hidden" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
   <div class="sheet">
     <h2 id="inviteTitle">Invite person</h2>
-    <p class="sub">We email them a temporary password from noreply@srexsolutions.com. They set their own password and Google Authenticator on first sign-in.</p>
+    <p class="sub">We email them a temporary password from info@srexsolutions.com. They set their own password and Google Authenticator on first sign-in.</p>
     <form id="inviteForm">
       <label for="inviteName">Name</label>
       <input class="field" id="inviteName" placeholder="Full name" required maxlength="80">
@@ -395,6 +396,33 @@
     <div class="actions single">
       <button class="btn block" type="button" data-close="tempPasswordModal">I've saved it</button>
     </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL (admin): email / SMTP -->
+<div class="overlay hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet">
+    <h2 id="settingsTitle">Settings — Email</h2>
+    <p class="sub">Invite emails are sent from your IONOS mailbox. Enter its password once; it is stored securely on the server and never shown again.</p>
+    <form id="settingsForm">
+      <label for="smtpHost">Mail server</label>
+      <input class="field" id="smtpHost" value="smtp.ionos.co.uk" required>
+      <label for="smtpPort">Port</label>
+      <input class="field" id="smtpPort" type="number" value="587" required>
+      <label for="smtpUser">Mailbox</label>
+      <input class="field" id="smtpUser" type="email" value="info@srexsolutions.com" required>
+      <label for="smtpFrom">Send from</label>
+      <input class="field" id="smtpFrom" type="email" value="info@srexsolutions.com" required>
+      <label for="smtpPassword">Mailbox password</label>
+      <input class="field" id="smtpPassword" type="password" autocomplete="new-password" placeholder="Enter IONOS mailbox password">
+      <p class="sub" id="smtpPasswordState"></p>
+      <div class="err" id="settingsErr"></div>
+      <div class="rowbtns">
+        <button class="btn sec block" type="button" data-close="settingsModal">Cancel</button>
+        <button class="btn block" type="submit">Save</button>
+      </div>
+      <button class="btn sec block" type="button" id="smtpTestBtn">Send test email to me</button>
+    </form>
   </div>
 </div>
 
@@ -810,6 +838,7 @@ function renderDashboardShell(){
     ? "Admin view — every client and property. Tap a tile to manage it."
     : "Tap a property to manage its locks.";
   $("addPropertyBtn").classList.toggle("hidden", !admin);
+  $("settingsBtn").classList.toggle("hidden", !admin);
 }
 async function refreshProperties(){
   const data = await api("/web/properties");
@@ -1314,6 +1343,48 @@ async function openAddProperty(){
   }
 }
 $("addPropertyBtn").addEventListener("click", openAddProperty);
+
+/* ---------- Settings: email (admin) ---------- */
+$("settingsBtn").addEventListener("click", async () => {
+  $("settingsErr").textContent = "";
+  $("smtpPassword").value = "";
+  try{
+    const cfg = await api("/web/settings/smtp");
+    $("smtpHost").value = cfg.host || "smtp.ionos.co.uk";
+    $("smtpPort").value = cfg.port || 587;
+    $("smtpUser").value = cfg.user || "info@srexsolutions.com";
+    $("smtpFrom").value = cfg.from || "info@srexsolutions.com";
+    $("smtpPasswordState").textContent = cfg.password_set
+      ? "Password is saved. Leave blank to keep it, or type a new one."
+      : "No password saved yet — invites will show the temporary password instead of emailing it.";
+  }catch(err){ $("settingsErr").textContent = err.message; }
+  openModal("settingsModal");
+});
+$("settingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("settingsErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const cfg = await api("/web/settings/smtp", {method: "POST", body: {
+      host: $("smtpHost").value.trim(),
+      port: Number($("smtpPort").value),
+      user: $("smtpUser").value.trim(),
+      from: $("smtpFrom").value.trim(),
+      password: $("smtpPassword").value || null
+    }});
+    $("smtpPassword").value = "";
+    toast(cfg.password_set ? "Email settings saved" : "Settings saved — password still needed");
+    closeModal("settingsModal");
+  }catch(err){ $("settingsErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+$("smtpTestBtn").addEventListener("click", async () => {
+  $("settingsErr").textContent = "";
+  try{
+    await api("/web/settings/smtp/test", {method: "POST", body: {to: me.email}});
+    toast("Test email sent to " + me.email);
+  }catch(err){ $("settingsErr").textContent = err.message; }
+});
 $("createClientBtn").addEventListener("click", () => {
   closeModal("addPropertyModal");
   openInvite("client");
