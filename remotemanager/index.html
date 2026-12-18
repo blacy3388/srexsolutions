@@ -4,569 +4,1356 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SREX Remote Manager — TTLock Users</title>
-<meta name="description" content="SREX TTLock-user Manager: manage keypad users on your TTLock locks securely.">
 <style>
-:root{
-  --bg:#050505; --bg2:#0a0b0d; --card:#101113; --card2:#0b0c0e;
-  --line:rgba(255,255,255,.13); --text:#f4f4f4; --muted:#a8abb1; --cyan:#f5a900;
-  --cyan2:#f5a900; --accent2:#ffbf32; --ok:#2ecc8f; --warn:#ffb84d; --bad:#ff6b6b;
-  --radius:22px;
-}
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,Arial,sans-serif;line-height:1.6;
-  background:radial-gradient(circle at 78% 8%,rgba(245,169,0,.08),transparent 27%),linear-gradient(180deg,#050505,#08090a);
-  color:var(--text);min-height:100vh}
-a{color:var(--cyan)}
-button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-header{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:32px;min-height:88px;padding:10px max(20px,calc((100% - 1240px)/2));border-bottom:1px solid rgba(255,255,255,.08);background:rgba(5,5,5,.9);backdrop-filter:blur(16px);flex-wrap:wrap}
-.brand{display:inline-flex;flex-direction:column;line-height:1;flex-shrink:0;align-items:flex-start;text-decoration:none;color:var(--text)}
-.brand-logo{display:block;height:54px;width:auto;object-fit:contain}
-.brand small{font-family:Rajdhani,sans-serif;margin-top:6px;color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase}
-.main-nav{margin-left:auto;display:flex;align-items:center;gap:28px}
-.main-nav a{color:#ddd;text-transform:uppercase;font-size:13px;text-decoration:none;padding:8px 0;border-bottom:2px solid transparent}
-.main-nav a:hover,.main-nav a.active{border-bottom-color:var(--cyan)}
-.tag{color:var(--muted);font-size:.9rem}
-.demo-badge{margin-left:auto;background:#3a2a05;color:var(--warn);
-  border:1px solid var(--warn);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700}
-main{width:min(calc(100% - 40px),1240px);margin:0 auto;padding:28px 0 40px}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008));border:1px solid var(--line);border-radius:18px;
-  padding:26px;margin-bottom:18px;box-shadow:0 24px 80px rgba(0,0,0,.48)}
-h1{font-size:clamp(34px,4vw,52px);letter-spacing:-1.8px;text-transform:uppercase;margin:.2em 0} h2{font-size:1.35rem;margin:.2em 0 .6em} h1,h2{line-height:1.12}
-.muted{color:var(--muted)} .small{font-size:.85rem}
-label{display:block;margin:12px 0 5px;font-weight:600}
-input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
-  background:var(--bg2);color:var(--text);font:inherit}
-.btn{min-height:48px;background:var(--cyan);color:#070707;border:1px solid var(--cyan);border-radius:10px;
-  padding:0 24px;font-weight:700;text-transform:uppercase;font-size:13px;transition:.25s}
-.btn:hover{background:var(--accent2);transform:translateY(-2px)}
-.btn.secondary{background:transparent;border:1px solid var(--cyan);color:var(--cyan)}
-.btn.secondary:hover{background:var(--cyan);color:#070707}
-.btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);padding:7px 13px}
-.btn.small{padding:8px 13px;font-size:.9rem}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.lock-card{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius);
-  padding:16px;text-align:left;color:var(--text);width:100%}
-.lock-card:hover{border-color:rgba(245,169,0,.58);background:linear-gradient(180deg,rgba(245,169,0,.08),rgba(255,255,255,.008))}
-.lock-card[aria-pressed="true"]{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan) inset}
-.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
-.pill.ok{background:rgba(46,204,143,.15);color:var(--ok)}
-.pill.warn{background:rgba(255,184,77,.15);color:var(--warn)}
-.pill.bad{background:rgba(255,107,107,.15);color:var(--bad)}
-table{width:100%;border-collapse:collapse}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{color:var(--muted);font-size:.85rem}
-.pin-wrap{position:relative}
-.pin-wrap input{padding-right:84px}
-.pin-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);
-  background:transparent;border:1px solid var(--line);color:var(--cyan);
-  border-radius:7px;padding:5px 10px;font-size:.85rem}
-.hidden{display:none!important}
-.rolebar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rolebar button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:700}.rolebar button[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan);color:#070707}.totp{font-size:1.5rem;letter-spacing:.45em;text-align:center}
-.notice{border-left:4px solid var(--cyan);background:rgba(245,169,0,.08);
-  padding:12px 14px;border-radius:8px;margin:14px 0}
-.notice.warn{border-color:var(--warn);background:rgba(255,184,77,.08)}
-ul.activity{list-style:none;margin:0;padding:0}
-ul.activity li{padding:9px 0;border-bottom:1px solid var(--line)}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);
-  border-radius:var(--radius);padding:22px;max-width:420px;width:calc(100% - 40px)}
-dialog::backdrop{background:rgba(0,0,0,.65)}
-footer{padding:20px;text-align:center;color:var(--muted);font-size:.85rem}
-@media (max-width:640px){ th:nth-child(3),td:nth-child(3){display:none} main{padding:12px} }
+  :root{
+    --bg:#050505; --soft:#0a0b0d; --panel:#101113; --panel2:#15171a;
+    --text:#f4f4f4; --muted:#a8abb1; --amber:#f5a900; --amber2:#ffbf32;
+    --border:#26282c; --ok:#35c759; --warn:#ff9f0a; --bad:#ff453a; --r:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:Inter,Arial,Helvetica,sans-serif;min-height:100vh}
+  button{font:inherit;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select{font:inherit}
+  .hidden{display:none!important}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:20;background:rgba(5,5,5,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .bar{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .logo{font-weight:800;letter-spacing:.14em;font-size:18px;white-space:nowrap}
+  .logo b{color:var(--amber)}
+  .logo small{display:block;letter-spacing:.28em;font-size:9px;color:var(--muted);font-weight:600}
+  .spacer{flex:1}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-weight:700;white-space:nowrap}
+  .chip b{color:var(--amber2)}
+  .ghost{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:9px 16px;font-weight:600}
+  .ghost:hover{border-color:var(--amber);color:var(--amber2)}
+
+  main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:26px;margin:6px 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:15px;line-height:1.5}
+
+  /* Buttons */
+  .btn{background:var(--amber);color:#111;border:0;border-radius:999px;padding:14px 22px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:14px}
+  .btn:hover:not(:disabled){background:var(--amber2)}
+  .btn.block{width:100%;padding:16px}
+  .btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--border);text-transform:none;letter-spacing:0}
+  .btn.sec:hover:not(:disabled){border-color:var(--amber);color:var(--amber2);background:var(--panel2)}
+  .btn.danger{background:var(--bad);color:#fff}
+  .back{background:none;border:0;color:var(--amber);font-weight:700;padding:6px 0;font-size:15px}
+  .crumbs{color:var(--muted);font-size:13px;margin:2px 0 10px}
+  .crumbs b{color:var(--text)}
+
+  /* Login / setup / enrol */
+  .login-wrap{max-width:440px;margin:6vh auto 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:26px 22px}
+  .card h1{margin-top:0}
+  label{display:block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+  .field{width:100%;background:var(--soft);border:1px solid var(--border);border-radius:14px;color:var(--text);padding:14px 15px;font-size:16px;outline:none}
+  .field:focus{border-color:var(--amber)}
+  .field[readonly]{color:var(--muted)}
+  select.field{appearance:none}
+  .code{letter-spacing:.55em;text-align:center;font-size:24px;font-weight:800}
+  .note{color:var(--muted);font-size:13px;line-height:1.5;margin-top:14px}
+  .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+  .secret{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:14px 15px;font-size:16px;letter-spacing:.08em}
+  .warnbox{background:rgba(245,169,0,.08);border:1px solid var(--amber);border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.5;margin-top:16px}
+  .warnbox b{color:var(--amber2)}
+  .recovery{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+  .recovery li{background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:14px;text-align:center}
+  .linkbtn{display:inline-block;margin-top:10px;color:var(--amber);font-weight:700;text-decoration:none}
+  .linkbtn:hover{color:var(--amber2);text-decoration:underline}
+  .rowbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .rowbtns .btn{flex:1;min-width:140px}
+
+  /* Tiles */
+  .tiles{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:640px){.tiles{grid-template-columns:1fr 1fr}}
+  @media(min-width:960px){.tiles{grid-template-columns:1fr 1fr 1fr}}
+  .tile{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:left;color:var(--text);width:100%;transition:border-color .15s,transform .15s}
+  .tile:hover,.tile:focus-visible{border-color:var(--amber);transform:translateY(-2px);outline:none}
+  .tile .top{display:flex;align-items:flex-start;gap:10px}
+  .tile h2{font-size:20px;margin:0;flex:1;line-height:1.25}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--ok);margin-top:6px;flex:none;box-shadow:0 0 0 4px rgba(53,199,89,.15)}
+  .dot.warn{background:var(--warn);box-shadow:0 0 0 4px rgba(255,159,10,.15)}
+  .tile .meta{color:var(--muted);margin:10px 0 0;font-size:15px;line-height:1.5}
+  .tile .go{color:var(--amber);font-weight:800;margin-top:16px;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+  .pill{display:inline-block;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;color:var(--muted);margin:10px 6px 0 0}
+  .pill.amber{color:#111;background:var(--amber);border-color:var(--amber)}
+  .pill.bad{color:var(--bad);border-color:var(--bad)}
+  .lasterr{color:var(--warn);font-size:13px;margin-top:10px;line-height:1.45;word-break:break-word}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+  .toolbar .btn{flex:1;min-width:150px}
+
+  /* Users */
+  .users{display:grid;gap:10px;margin-top:14px}
+  .user{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px 16px;flex-wrap:wrap}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);display:grid;place-items:center;font-weight:800;color:var(--amber);flex:none}
+  .user .who{flex:1;min-width:140px}
+  .user .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .user .who span{color:var(--muted);font-size:13px;line-height:1.45}
+  .verified{color:var(--ok);font-weight:800;font-size:13px;white-space:nowrap}
+  .pending{color:var(--warn);font-weight:800;font-size:13px;white-space:nowrap}
+  .del{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:700}
+  .del:hover:not(:disabled){border-color:var(--bad);color:var(--bad)}
+  .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:var(--r);padding:30px 24px;text-align:center;line-height:1.6}
+  .empty b{color:var(--text);font-size:17px}
+  .empty .rowbtns{max-width:460px;margin:18px auto 0}
+
+  /* People */
+  .person{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:13px 16px;margin-top:10px;flex-wrap:wrap}
+  .person .who{flex:1;min-width:160px}.person b{display:block}.person span{color:var(--muted);font-size:13px;line-height:1.45}
+  .person .pill{margin-top:0}
+  .person.is-disabled{opacity:.55}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:grid;place-items:end center;padding:0}
+  @media(min-width:640px){.overlay{place-items:center;padding:20px}}
+  .sheet{background:var(--panel);border:1px solid var(--border);border-radius:26px 26px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:24px 22px 28px}
+  @media(min-width:640px){.sheet{border-radius:26px}}
+  .sheet h2{margin:0 0 4px;font-size:22px}
+  .sheet .sub{margin-bottom:6px}
+  .pinrow{display:flex;gap:8px}
+  .pinrow .field{flex:1;letter-spacing:.3em;font-weight:700}
+  .show{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:0 18px;font-weight:700}
+  .show:hover{border-color:var(--amber);color:var(--amber2)}
+  .typepick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
+  .typepick button{background:var(--soft);border:1px solid var(--border);color:var(--muted);border-radius:14px;padding:13px;font-weight:800}
+  .typepick button.on{border-color:var(--amber);color:var(--amber2);background:rgba(245,169,0,.08)}
+  .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .actions{display:grid;gap:10px;margin-top:22px}
+  @media(min-width:640px){.actions{grid-template-columns:1fr 1fr}.actions .btn.block{width:auto}}
+  .actions.single{grid-template-columns:1fr}
+
+  /* Command status */
+  .cmdstatus{display:flex;align-items:center;gap:14px;margin-top:16px;background:var(--soft);border:1px solid var(--border);border-radius:16px;padding:16px}
+  .spinner{width:26px;height:26px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--amber);flex:none;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .cmdicon{width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:22px;font-weight:800}
+  .cmdicon.done{color:var(--ok)} .cmdicon.failed{color:var(--bad)}
+  .cmdstatus b{display:block;font-size:16px}
+  .cmdstatus span{color:var(--muted);font-size:13px;line-height:1.45;word-break:break-word}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--amber);color:#111;font-weight:800;border-radius:999px;padding:13px 22px;z-index:60;transition:transform .25s;max-width:92vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="../index.html" aria-label="SREX Solutions home">
-    <img class="brand-logo" src="../assets/srex-solutions-logo.webp" alt="SREX Solutions">
-    <small>Smart Building Solutions</small>
-  </a>
-  <nav class="main-nav" aria-label="Main">
-    <a href="../index.html">Home</a>
-    <a href="../products.html">Products</a>
-    <a href="../projects.html">Projects</a>
-    <a href="./" class="active" aria-current="page">Remote Manager</a>
-    <a href="../contact.html">Contact</a>
-  </nav>
-  <span class="demo-badge" id="modeBadge">PREVIEW · DEMO DATA</span>
+  <div class="bar">
+    <div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div>
+    <div class="spacer"></div>
+    <span class="chip hidden" id="userChip"></span>
+    <button class="ghost hidden" id="passwordBtn" type="button">Password</button>
+    <button class="ghost hidden" id="logoutBtn" type="button">Log out</button>
+  </div>
 </header>
 
 <main>
-  <!-- LOGIN: credentials, then Google Authenticator TOTP (mock) -->
-  <section id="loginView" class="card" aria-labelledby="loginTitle" style="max-width:460px;margin:40px auto">
-    <h1 id="loginTitle">Sign in</h1>
-    <p class="muted">Use your own SREX account. Two-factor authentication with
-    <strong>Google Authenticator</strong> is required for administrators, property owners and agents.</p>
-    <form id="loginForm">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="username" required placeholder="you@example.co.uk">
-      <label for="password">Password</label>
-      <div class="pin-wrap">
-        <input id="password" type="password" autocomplete="current-password" required>
-        <button type="button" class="pin-toggle" data-toggle="password" aria-pressed="false">Show</button>
-      </div>
-      <p><button class="btn" type="submit" style="width:100%">Continue</button></p>
-      <p class="small muted">Preview only: any email/password continues to the demo two-factor step. No real login or API call happens.</p>
-    </form>
-    <form id="totpForm" class="hidden">
-      <div class="notice"><strong>Two-factor authentication</strong><br>
-      Open <strong>Google Authenticator</strong> on your phone and enter the 6-digit code for SREX Remote Manager.</div>
-      <label for="totp">6-digit code</label>
-      <input id="totp" class="totp" inputmode="numeric" autocomplete="one-time-code"
-             pattern="[0-9]{6}" maxlength="6" required placeholder="123456" aria-describedby="totpHelp">
-      <p class="small muted" id="totpHelp">Demo: enter any 6 digits. In production, recovery codes can be used if the phone is lost.</p>
-      <p><button class="btn" type="submit" style="width:100%">Verify and sign in</button></p>
-      <p><button class="btn secondary" type="button" id="totpBack" style="width:100%">Back</button></p>
-    </form>
+  <!-- LOADING -->
+  <section id="view-loading" class="login-wrap">
+    <div class="card">
+      <h1>SREX Remote Manager</h1>
+      <p class="sub" id="loadingText">Loading…</p>
+      <div class="err" id="loadingErr"></div>
+      <button class="btn block hidden" id="retryBtn" type="button">Try again</button>
+    </div>
   </section>
 
-  <!-- DASHBOARD -->
-  <div id="appView" class="hidden">
-    <div class="row" style="justify-content:space-between">
-      <h1 id="appTitle">Properties</h1>
-      <button class="btn secondary small" id="logoutBtn" type="button">Sign out</button>
-    </div>
-    <p class="muted" id="hubStatus" role="status"></p>
-    <section class="card" aria-labelledby="roleTitle">
-      <h2 id="roleTitle">Demo role switcher</h2>
-      <p class="muted small" id="scopeText"></p>
-      <div class="rolebar" role="group" aria-label="Preview as role">
-        <button type="button" data-role="admin">Administrator</button>
-        <button type="button" data-role="owner">Property owner</button>
-        <button type="button" data-role="agent">Agent</button>
-        <button type="button" data-role="resident">Resident</button>
-      </div>
-      <p class="small muted">Demo only. In production the role and scope come from the signed-in account membership and are enforced by the server on every request.</p>
-    </section>
-    <section id="adminPanel" class="card hidden" aria-labelledby="adminTitle"></section>
-    <section aria-labelledby="propertiesTitle">
-      <h2 id="propertiesTitle">Properties in your scope</h2>
-      <div class="grid" id="propertyGrid"></div>
-    </section>
-    <h2 id="locksHeading" style="margin-top:22px">Locks</h2>
-
-    <section aria-labelledby="locksTitle">
-      <h2 id="locksTitle" class="hidden">Locks</h2>
-      <div class="grid" id="lockGrid"></div>
-    </section>
-
-    <section class="card" id="lockDetail" aria-labelledby="detailTitle"></section>
-
-    <section class="card" aria-labelledby="addTitle">
-      <h2 id="addTitle">Add user</h2>
-      <p class="muted small">The PIN is the new user's keypad PIN. It is sent once over the secure tunnel,
-      never shown again and never logged. There is no admin passcode to enter.</p>
-      <form id="addForm">
-        <div class="grid">
-          <div>
-            <label for="addLock">Lock</label>
-            <select id="addLock" required></select>
-          </div>
-          <div>
-            <label for="addName">User name</label>
-            <input id="addName" required maxlength="40" placeholder="e.g. Guest Room 3">
-          </div>
-          <div>
-            <label for="addPin">New user's PIN (4–9 digits)</label>
-            <div class="pin-wrap">
-              <input id="addPin" type="password" inputmode="numeric" pattern="[0-9]{4,9}"
-                     required autocomplete="off" aria-describedby="pinHelp">
-              <button type="button" class="pin-toggle" data-toggle="addPin" aria-pressed="false">Show</button>
-            </div>
-            <p class="small muted" id="pinHelp">Digits only. Avoid 1234-style PINs.</p>
-          </div>
-          <div>
-            <label for="addAccess">Access</label>
-            <select id="addAccess">
-              <option value="permanent">Permanent</option>
-              <option value="temporary">Temporary</option>
-            </select>
-          </div>
-          <div id="startWrap" class="hidden">
-            <label for="addStart">Start</label>
-            <input id="addStart" type="datetime-local">
-          </div>
-          <div id="endWrap" class="hidden">
-            <label for="addEnd">End</label>
-            <input id="addEnd" type="datetime-local">
-          </div>
-        </div>
-        <p class="row">
-          <button class="btn" type="submit">Add user to lock</button>
-          <button class="btn secondary" type="button" id="genPin">Generate 6-digit PIN</button>
-        </p>
-        <p id="addResult" role="status" aria-live="polite"></p>
+  <!-- FIRST-TIME SETUP -->
+  <section id="view-setup" class="login-wrap hidden">
+    <div class="card">
+      <h1>Set up Remote Manager</h1>
+      <p class="sub">Create the admin account. You will need the setup code from the server. Your Home Assistant password is checked live against Home Assistant and is not stored here.</p>
+      <form id="setupForm">
+        <label for="setupCode">Setup code</label>
+        <input class="field" id="setupCode" autocomplete="off" required>
+        <label for="setupUsername">Username</label>
+        <input class="field" id="setupUsername" value="srexrm" readonly>
+        <label for="setupName">Your name</label>
+        <input class="field" id="setupName" autocomplete="name" required maxlength="80">
+        <label for="setupEmail">Email</label>
+        <input class="field" id="setupEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="setupPassword">Home Assistant password</label>
+        <input class="field" id="setupPassword" type="password" autocomplete="current-password" placeholder="Your HA password for srexrm" required>
+        <div class="err" id="setupErr"></div>
+        <button class="btn block" type="submit">Create admin account</button>
       </form>
-    </section>
+      <p class="note">Next step: link Google Authenticator. Keep your phone ready.</p>
+    </div>
+  </section>
 
-    <section class="card" aria-labelledby="activityTitle">
-      <h2 id="activityTitle">Recent activity</h2>
-      <ul class="activity" id="activityList"></ul>
-    </section>
+  <!-- TOTP ENROLMENT -->
+  <section id="view-enrol" class="login-wrap hidden">
+    <div class="card">
+      <h1>Link Google Authenticator</h1>
+      <p class="sub">Add this account to Google Authenticator, then enter the 6-digit code it shows.</p>
+      <label>Secret key (type this into the app if needed)</label>
+      <div class="secret mono" id="enrolSecret"></div>
+      <a class="linkbtn hidden" id="enrolLink" href="#">Open in authenticator app →</a>
+      <div class="warnbox"><b>Save your recovery codes now.</b> They are shown only once. If you lose your phone, a recovery code is the only way back in. Store them somewhere safe, not on the same phone.</div>
+      <label>Recovery codes</label>
+      <ul class="recovery mono" id="enrolRecovery"></ul>
+      <div class="rowbtns">
+        <button class="btn sec" type="button" id="copyRecoveryBtn">Copy recovery codes</button>
+      </div>
+      <form id="enrolForm">
+        <label for="enrolCode">6-digit code from the app</label>
+        <input class="field code" id="enrolCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <div class="err" id="enrolErr"></div>
+        <button class="btn block" type="submit">Confirm and continue</button>
+      </form>
+    </div>
+  </section>
 
-    <section class="card" aria-labelledby="securityTitle">
-      <h2 id="securityTitle">Security</h2>
-      <ul>
-        <li><strong>Signed commands:</strong> every change is signed and expires — a replayed request cannot create PINs.</li>
-        <li><strong>PINs are write-only:</strong> never shown, listed or logged after entry; deleted from the queue once delivered.</li>
-        <li><strong>No unlock from the website:</strong> this page manages users only. Doors cannot be opened from here.</li>
-        <li><strong>Private tunnel:</strong> your Home Assistant hub dials out over a WireGuard VPN — no ports open at the property, hub never public.</li>
-        <li><strong>Accounts + 2FA:</strong> own credentials, Google Authenticator TOTP mandatory for admin/owner/agent, recovery codes, rate limiting and lockout.</li>
-        <li><strong>Scoped roles:</strong> agents see only assigned properties; residents only their own unit; server checks every request.</li>
-        <li><strong>Audit log:</strong> who changed what, when, and the result (never the PIN).</li>
-      </ul>
-    </section>
-  </div>
+  <!-- LOGIN -->
+  <section id="view-login" class="login-wrap hidden">
+    <div class="card">
+      <h1>Welcome back</h1>
+      <p class="sub">Manage your TTLock users.</p>
+      <!-- Shown instead of the form when AUTH.mode is "ha" -->
+      <div id="haLogin" class="hidden">
+        <button class="btn block" type="button" id="haLoginBtn">Log in with Home Assistant</button>
+        <p class="note">Use the same username and password as your Home Assistant.</p>
+      </div>
+      <form id="loginForm">
+        <label for="loginId">Username or email</label>
+        <input class="field" id="loginId" autocomplete="username" placeholder="Username or you@example.com" required>
+        <label for="loginPassword">Password</label>
+        <input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+        <div class="err" id="loginErr"></div>
+        <button class="btn block" type="submit">Continue</button>
+      </form>
+      <p class="note">Admin: use your Home Assistant username (srexrm) and HA password.<br>Next step is your Google Authenticator code.</p>
+    </div>
+  </section>
+
+  <!-- TOTP LOGIN -->
+  <section id="view-totp" class="login-wrap hidden">
+    <div class="card">
+      <button class="back" type="button" data-go="login">← Back</button>
+      <h1>Authenticator code</h1>
+      <p class="sub">Enter the 6-digit code from Google Authenticator. A recovery code also works if you have lost your phone.</p>
+      <form id="totpForm">
+        <label for="totpCode">6-digit code</label>
+        <input class="field code" id="totpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <div class="err" id="totpErr"></div>
+        <button class="btn block" type="submit">Log in</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- DASHBOARD: PROPERTY TILES -->
+  <section id="view-dashboard" class="hidden">
+    <h1 id="dashTitle">Your properties</h1>
+    <p class="sub" id="dashSub">Tap a property to manage its locks.</p>
+    <div class="toolbar">
+      <button class="btn sec" type="button" id="peopleBtn">👥 People</button>
+      <button class="btn sec hidden" type="button" id="addPropertyBtn">＋ Add property</button>
+      <button class="btn sec" type="button" id="refreshDashBtn">Refresh</button>
+    </div>
+    <div id="dashBody"></div>
+  </section>
+
+  <!-- PROPERTY: LOCK TILES -->
+  <section id="view-property" class="hidden">
+    <button class="back" type="button" data-go="dashboard">← Properties</button>
+    <div class="crumbs">Properties / <b id="crumbProperty"></b></div>
+    <h1 id="propertyTitle"></h1>
+    <p class="sub" id="propertySub">Tap a lock to manage its users.</p>
+    <div id="lockBody"></div>
+  </section>
+
+  <!-- LOCK: USERS -->
+  <section id="view-lock" class="hidden">
+    <button class="back" type="button" id="backToProperty">← Locks</button>
+    <div class="crumbs">Properties / <span id="crumbLockProperty"></span> / <b id="crumbLock"></b></div>
+    <h1 id="lockTitle"></h1>
+    <p class="sub" id="lockSub"></p>
+    <div class="toolbar">
+      <button class="btn" type="button" id="addUserBtn">＋ Add user</button>
+      <button class="btn sec" type="button" id="verifyBtn">Verify connection</button>
+      <button class="btn sec" type="button" id="refreshBtn">Refresh users</button>
+    </div>
+    <div class="users" id="userList"></div>
+  </section>
+
+  <!-- PEOPLE -->
+  <section id="view-people" class="hidden">
+    <button class="back" type="button" data-go="dashboard">← Properties</button>
+    <h1>People</h1>
+    <p class="sub" id="peopleSub">People who can sign in to Remote Manager.</p>
+    <div class="toolbar hidden" id="peopleToolbar">
+      <button class="btn" type="button" id="inviteBtn">＋ Invite person</button>
+    </div>
+    <div class="err" id="peopleErr"></div>
+    <div id="peopleList"></div>
+  </section>
 </main>
 
-<dialog id="deleteDialog" aria-labelledby="deleteTitle">
-  <h2 id="deleteTitle">Delete user?</h2>
-  <p id="deleteText"></p>
-  <p class="muted small">Their PIN will stop working on the lock. This cannot be undone.</p>
-  <div class="row" style="justify-content:flex-end">
-    <button class="btn secondary" id="deleteCancel" type="button">Cancel</button>
-    <button class="btn danger" id="deleteConfirm" type="button" style="padding:11px 18px">Delete user</button>
-  </div>
-</dialog>
+<footer>SREX Solutions · Remote Manager — PIN management only. This page cannot unlock a door.</footer>
 
-<footer>SREX Solutions · Remote Manager preview — demo data only, not connected to any lock.</footer>
+<!-- ADD USER MODAL -->
+<div class="overlay hidden" id="addUserModal" role="dialog" aria-modal="true" aria-labelledby="addUserTitle">
+  <div class="sheet">
+    <h2 id="addUserTitle">Add user</h2>
+    <p class="sub" id="addUserSub"></p>
+    <form id="addUserForm">
+      <label for="newName">Name</label>
+      <input class="field" id="newName" placeholder="e.g. Guest — Room 3" required maxlength="40">
+      <label for="newPin">PIN (4–9 digits)</label>
+      <div class="pinrow">
+        <input class="field" id="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,9}" maxlength="9" placeholder="••••••" required>
+        <button class="show" type="button" id="pinToggle">Show</button>
+      </div>
+      <label>Access</label>
+      <div class="typepick" role="group" aria-label="Access type">
+        <button type="button" id="typePermanent" class="on">Permanent</button>
+        <button type="button" id="typeTemporary">Temporary</button>
+      </div>
+      <div class="dates hidden" id="dateRow">
+        <div><label for="startDate">From</label><input class="field" id="startDate" type="datetime-local"></div>
+        <div><label for="endDate">Until</label><input class="field" id="endDate" type="datetime-local"></div>
+      </div>
+      <div class="err" id="addUserErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="addUserModal">Cancel</button>
+        <button class="btn block" type="submit">Add to lock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DELETE USER CONFIRM MODAL -->
+<div class="overlay hidden" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <div class="sheet">
+    <h2 id="deleteTitle">Remove user?</h2>
+    <p class="sub" id="deleteSub"></p>
+    <div class="err" id="deleteErr"></div>
+    <div class="actions">
+      <button class="btn sec block" type="button" data-close="deleteModal">Keep user</button>
+      <button class="btn danger block" type="button" id="confirmDeleteBtn">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC CONFIRM MODAL (disable person) -->
+<div class="overlay hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p class="sub" id="confirmSub"></p>
+    <div class="err" id="confirmErr"></div>
+    <div class="actions">
+      <button class="btn sec block" type="button" data-close="confirmModal">Cancel</button>
+      <button class="btn danger block" type="button" id="confirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- INVITE PERSON MODAL -->
+<div class="overlay hidden" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+  <div class="sheet">
+    <h2 id="inviteTitle">Invite person</h2>
+    <p class="sub">They get a temporary password, then set their own password and Google Authenticator on first sign-in.</p>
+    <form id="inviteForm">
+      <label for="inviteName">Name</label>
+      <input class="field" id="inviteName" placeholder="Full name" required maxlength="80">
+      <label for="inviteEmail">Email</label>
+      <input class="field" id="inviteEmail" type="email" placeholder="person@example.com" required>
+      <label for="inviteUsername">Username</label>
+      <input class="field" id="inviteUsername" placeholder="e.g. maria" required maxlength="40" autocomplete="off">
+      <label for="inviteRole">Role</label>
+      <select class="field" id="inviteRole"></select>
+      <label for="inviteProperty">Property</label>
+      <select class="field" id="inviteProperty"></select>
+      <label for="inviteLock">Lock (for residents)</label>
+      <select class="field" id="inviteLock"></select>
+      <div class="err" id="inviteErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="inviteModal">Cancel</button>
+        <button class="btn block" type="submit">Create invite</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TEMPORARY PASSWORD MODAL (shown once) -->
+<div class="overlay hidden" id="tempPasswordModal" role="dialog" aria-modal="true" aria-labelledby="tempTitle">
+  <div class="sheet">
+    <h2 id="tempTitle">Temporary password</h2>
+    <p class="sub" id="tempWho"></p>
+    <div class="warnbox"><b>Shown only once.</b> Copy it now and give it to them safely. They must change it and set up Google Authenticator when they first sign in.</div>
+    <label>Temporary password</label>
+    <div class="secret mono" id="tempPasswordValue"></div>
+    <div class="rowbtns">
+      <button class="btn sec" type="button" id="copyTempBtn">Copy password</button>
+    </div>
+    <div class="actions single">
+      <button class="btn block" type="button" data-close="tempPasswordModal">I've saved it</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PROPERTY MODAL (admin) -->
+<div class="overlay hidden" id="addPropertyModal" role="dialog" aria-modal="true" aria-labelledby="addPropertyTitle">
+  <div class="sheet">
+    <h2 id="addPropertyTitle">Add property</h2>
+    <p class="sub">Link a client's hub and one of its locks to a new property.</p>
+    <form id="addPropertyForm">
+      <label for="propName">Property name</label>
+      <input class="field" id="propName" placeholder="e.g. Riverside Flats" required maxlength="80">
+      <label for="propClient">Client</label>
+      <select class="field" id="propClient"></select>
+      <div class="rowbtns hidden" id="noClientRow">
+        <button class="btn sec" type="button" id="createClientBtn">＋ Create a client first</button>
+      </div>
+      <label for="propHub">Hub</label>
+      <select class="field" id="propHub"></select>
+      <label for="propLock">Lock on this hub</label>
+      <select class="field" id="propLock"></select>
+      <label for="propLockName">Lock name shown to the client</label>
+      <input class="field" id="propLockName" placeholder="e.g. Main door" maxlength="80">
+      <div class="err" id="propErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="addPropertyModal">Cancel</button>
+        <button class="btn block" type="submit" id="propSubmitBtn">Add property</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="overlay hidden" id="changePasswordModal" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle">
+  <div class="sheet">
+    <h2 id="changePasswordTitle">Change password</h2>
+    <p class="sub" id="changePasswordSub">Choose a new password.</p>
+    <form id="changePasswordForm">
+      <label for="cpCurrent">Current password</label>
+      <input class="field" id="cpCurrent" type="password" autocomplete="current-password" required>
+      <label for="cpNew">New password</label>
+      <input class="field" id="cpNew" type="password" autocomplete="new-password" required>
+      <label for="cpConfirm">New password again</label>
+      <input class="field" id="cpConfirm" type="password" autocomplete="new-password" required>
+      <div class="err" id="cpErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" id="cpCancelBtn" data-close="changePasswordModal">Cancel</button>
+        <button class="btn block" type="submit">Save password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- COMMAND STATUS MODAL -->
+<div class="overlay hidden" id="commandModal" role="dialog" aria-modal="true" aria-labelledby="commandTitle">
+  <div class="sheet">
+    <h2 id="commandTitle">Working…</h2>
+    <p class="sub" id="commandSub"></p>
+    <div class="cmdstatus">
+      <div class="spinner" id="commandSpinner"></div>
+      <div class="cmdicon hidden" id="commandIcon"></div>
+      <div>
+        <b id="commandStatus">Sending to the hub…</b>
+        <span id="commandDetail">The lock is reached over Bluetooth, so this can take a few seconds.</span>
+      </div>
+    </div>
+    <div class="actions single">
+      <button class="btn block" type="button" id="commandCloseBtn" disabled>Please wait…</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
-/* Configuration: point API_BASE at the real API when deployed.
-   DEMO_MODE=true uses mock data and makes NO network calls. */
-const CONFIG = { API_BASE: "", DEMO_MODE: true };
+/* SREX Remote Manager — frontend.
+   API_BASE is same-origin; the server proxies /srex-api to the backend.
+   AUTH.mode: "local"  = username/email + password + Google Authenticator (current)
+              "ha"     = single "Log in with Home Assistant" button instead.
+   Flip AUTH.mode to "ha" (and point haLoginUrl at the backend start route)
+   to switch the login screen; nothing else needs to change. */
+const API_BASE = "/srex-api";
+const AUTH = { mode: "local", haLoginUrl: API_BASE + "/web/login/home-assistant" };
 
-const demo = {
-  organisations: [
-    {id:"org-srex-demo", name:"SREX Demo Lettings", owner:"Olivia Owner"},
-    {id:"org-northgate", name:"Northgate Stays", owner:"Marco Owner"}
-  ],
-  customers: [
-    {name:"Laz (developer)", role:"Administrator", scope:"All organisations and properties"},
-    {name:"Olivia Owner", role:"Property owner", scope:"Earlsfield Guesthouse, Camden Apartments"},
-    {name:"Marco Owner", role:"Property owner", scope:"Richmond House"},
-    {name:"Alex Agent", role:"Agent", scope:"Earlsfield Guesthouse, Richmond House"},
-    {name:"Priya Agent", role:"Agent", scope:"Camden Apartments"},
-    {name:"Sam Resident", role:"Resident", scope:"Earlsfield Guesthouse · Room 1"}
-  ],
-  properties: [
-    {id:"prop-earlsfield", orgId:"org-srex-demo", name:"Earlsfield Guesthouse",
-     owner:"Olivia Owner", agents:["Alex Agent"], hub:"Guesthouse hub (Raspberry Pi)",
-     hubOnline:true, lastSeen:"just now"},
-    {id:"prop-camden", orgId:"org-srex-demo", name:"Camden Apartments",
-     owner:"Olivia Owner", agents:["Priya Agent"], hub:"Camden hub (Raspberry Pi)",
-     hubOnline:true, lastSeen:"2 minutes ago"},
-    {id:"prop-richmond", orgId:"org-northgate", name:"Richmond House",
-     owner:"Marco Owner", agents:["Alex Agent"], hub:"Richmond hub (Raspberry Pi)",
-     hubOnline:false, lastSeen:"26 minutes ago"}
-  ],
-  locks: [
-    {id:"lock-corridor", propertyId:"prop-earlsfield", name:"Corridor TTLock", unit:"Shared corridor", floor:"Ground floor", battery:100,
-      bluetooth:"connected", signal:-62, adminReady:true,
-      users:[
-        {slot:1,name:"Laz",access:"permanent",verified:true},
-        {slot:2,name:"Laci",access:"permanent",verified:true},
-        {slot:3,name:"Test",access:"permanent",verified:true},
-        {slot:4,name:"David",access:"permanent",verified:true},
-        {slot:5,name:"TTL60",access:"temporary",start:"18 Dec 2026 06:02",end:"25 Dec 2026 06:02",verified:true}]},
-    {id:"lock-room1", propertyId:"prop-earlsfield", name:"Room 1", unit:"Room 1", floor:"First floor", battery:87,
-      bluetooth:"connected", signal:-58, adminReady:true,
-      users:[
-        {slot:1,name:"Cleaner",access:"permanent",verified:true},
-        {slot:2,name:"Sam Resident",access:"permanent",verified:true,owner:"Sam Resident"},
-        {slot:3,name:"Sam's guest",access:"temporary",start:"20 Dec 2026 15:00",end:"22 Dec 2026 11:00",verified:true,owner:"Sam Resident",guest:true}]},
-    {id:"lock-room2", propertyId:"prop-earlsfield", name:"Room 2", unit:"Room 2", floor:"First floor", battery:41,
-      bluetooth:"weak", signal:-81, adminReady:true,
-      users:[{slot:1,name:"Cleaner",access:"permanent",verified:true}]},
-    {id:"lock-room3", propertyId:"prop-earlsfield", name:"Room 3", unit:"Room 3", floor:"Second floor", battery:96,
-      bluetooth:"offline", signal:null, adminReady:false, users:[]},
-    {id:"lock-camden-a", propertyId:"prop-camden", name:"Flat A", unit:"Flat A", floor:"Ground floor", battery:92,
-      bluetooth:"connected", signal:-55, adminReady:true,
-      users:[{slot:1,name:"Tenant A",access:"permanent",verified:true}]},
-    {id:"lock-camden-b", propertyId:"prop-camden", name:"Flat B", unit:"Flat B", floor:"First floor", battery:78,
-      bluetooth:"connected", signal:-64, adminReady:true,
-      users:[{slot:1,name:"Tenant B",access:"permanent",verified:true},
-             {slot:2,name:"Guest — booking 2091",access:"temporary",start:"21 Dec 2026 15:00",end:"23 Dec 2026 11:00",verified:true}]},
-    {id:"lock-richmond-front", propertyId:"prop-richmond", name:"Front Door", unit:"Whole house", floor:"Ground floor", battery:88,
-      bluetooth:"offline", signal:null, adminReady:true,
-      users:[{slot:1,name:"Marco Owner",access:"permanent",verified:true}]}
-  ],
-  activity: [
-    {propertyId:"prop-earlsfield", when:"18 Dec 2026 06:20", text:"TTL60 added to Corridor TTLock (temporary) — verified on lock"},
-    {propertyId:"prop-earlsfield", when:"18 Dec 2026 05:04", text:"David added to Corridor TTLock (permanent) — verified on lock"},
-    {propertyId:"prop-camden", when:"18 Dec 2026 04:40", text:"Guest PIN added to Flat B (temporary) — verified on lock"},
-    {propertyId:"prop-richmond", when:"17 Dec 2026 21:15", text:"Richmond hub went offline — commands will queue and expire"},
-    {propertyId:"prop-earlsfield", when:"17 Dec 2026 18:10", text:"Laz added to Corridor TTLock (permanent) — verified on lock"}
-  ]
-};
+let csrf = null;              /* memory only, never stored */
+let me = null;                /* signed-in user */
+let properties = [];
+let people = [];
+let hubs = [];
+let currentProperty = null;
+let currentLock = null;
+let currentView = "loading";
+let accessType = "permanent";
+let deleteTarget = null;
+let confirmAction = null;
+let pendingMustChangePassword = false;
+let recoveryCodes = [];
+let tempPassword = "";
 
-const ROLES = {
-  admin:    {label:"Administrator / developer", person:"Laz",
-             propertyIds:["prop-earlsfield","prop-camden","prop-richmond"],
-             scope:"You see all organisations, customers, properties, locks and activity."},
-  owner:    {label:"Property owner", person:"Olivia Owner",
-             propertyIds:["prop-earlsfield","prop-camden"],
-             scope:"You see and manage only your own properties (Earlsfield + Camden). Richmond House is not visible."},
-  agent:    {label:"Agent", person:"Alex Agent",
-             propertyIds:["prop-earlsfield","prop-richmond"],
-             scope:"You see and manage only properties assigned to you (Earlsfield + Richmond). Camden Apartments is not visible."},
-  resident: {label:"Resident", person:"Sam Resident",
-             propertyIds:["prop-earlsfield"], lockIds:["lock-room1"],
-             scope:"You see only your own unit (Earlsfield · Room 1), your own access and your invited guests."}
-};
-let currentRole = "admin";
-let selectedPropertyId = "prop-earlsfield";
-let selectedLockId = "lock-corridor";
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const role = () => ROLES[currentRole];
-const visibleProperties = () => demo.properties.filter(p => role().propertyIds.includes(p.id));
-const visibleLocks = () => demo.locks.filter(l =>
-  role().propertyIds.includes(l.propertyId) &&
-  (!role().lockIds || role().lockIds.includes(l.id)));
-const propertyLocks = () => visibleLocks().filter(l => l.propertyId===selectedPropertyId);
-const propertyById = id => demo.properties.find(p => p.id===id);
-const orgById = id => demo.organisations.find(o => o.id===id);
-const canManageUsers = () => currentRole!=="resident";
-const visibleUsers = lock => currentRole==="resident"
-  ? lock.users.filter(u => u.owner==="Sam Resident") : lock.users;
-const canDelete = user => canManageUsers() || (currentRole==="resident" && user.guest && user.owner==="Sam Resident");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const roleOf = u => String((u && u.role) || "").toLowerCase();
+const cap = s => { s = String(s || ""); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+const locksOf = p => (p && Array.isArray(p.locks)) ? p.locks : [];
+const usersOf = l => (l && Array.isArray(l.users)) ? l.users : [];
+const lockLabel = l => (l && (l.unit_label || l.lock_name)) || "Lock";
 
-function btPill(lock){
-  if(lock.bluetooth==="connected") return '<span class="pill ok">Bluetooth connected</span>';
-  if(lock.bluetooth==="weak") return '<span class="pill warn">Bluetooth weak</span>';
-  return '<span class="pill bad">Bluetooth offline</span>';
+function fmtWhen(v){
+  if(v == null || v === "") return "";
+  let d;
+  if(typeof v === "number"){ d = new Date(v < 1e12 ? v * 1000 : v); }
+  else { d = new Date(v); }
+  if(isNaN(d.getTime())) return String(v);
+  return d.toLocaleString("en-GB", {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
 }
-function battPill(b){
-  const cls = b>=50?"ok":(b>=25?"warn":"bad");
-  return `<span class="pill ${cls}">Battery ${b}%</span>`;
+function scopeText(scope){
+  if(scope == null || scope === "") return "";
+  if(typeof scope === "string") return scope;
+  if(Array.isArray(scope)) return scope.map(scopeText).filter(Boolean).join(", ");
+  if(typeof scope === "object"){
+    const parts = [scope.property_name, scope.property, scope.lock_name, scope.lock, scope.name].filter(Boolean);
+    return parts.length ? parts.join(" · ") : "";
+  }
+  return String(scope);
 }
-function ensureSelection(){
-  const props = visibleProperties();
-  if(!props.some(p => p.id===selectedPropertyId)) selectedPropertyId = props[0].id;
-  const locks = propertyLocks();
-  if(!locks.some(l => l.id===selectedLockId)) selectedLockId = locks[0].id;
-}
-
-function renderScope(){
-  ensureSelection();
-  document.querySelectorAll("[data-role]").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.role===currentRole)));
-  $("scopeText").innerHTML =
-    `Signed in (demo) as <strong>${esc(role().person)}</strong> · ${esc(role().label)}. ${esc(role().scope)}`;
-  const prop = propertyById(selectedPropertyId);
-  $("hubStatus").textContent = prop.hubOnline
-    ? `${prop.name}: hub online (${prop.hub}) · last seen ${prop.lastSeen} · secure tunnel connected`
-    : `${prop.name}: hub offline since ${prop.lastSeen} — changes queue and expire if not delivered.`;
-  $("locksHeading").textContent = currentRole==="resident"
-    ? "Your lock" : `Locks at ${prop.name}`;
-  const admin = $("adminPanel");
-  if(currentRole==="admin"){
-    admin.classList.remove("hidden");
-    admin.innerHTML = `<h2 id="adminTitle">Administrator overview — all customers</h2>
-      <p class="muted small">${demo.organisations.length} organisations/vendors · ${demo.properties.length} properties · ${demo.locks.length} locks</p>
-      <table><thead><tr><th>Person</th><th>Role</th><th>Scope</th></tr></thead>
-      <tbody>${demo.customers.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.role)}</td><td>${esc(c.scope)}</td></tr>`).join("")}</tbody></table>`;
-  } else admin.classList.add("hidden");
+function detailText(data, fallback){
+  if(!data) return fallback;
+  const d = data.detail != null ? data.detail : (data.error != null ? data.error : data.message);
+  if(d == null) return fallback;
+  if(typeof d === "string") return d;
+  if(Array.isArray(d)) return d.map(x => (x && (x.msg || x.message)) || JSON.stringify(x)).join("\n");
+  if(typeof d === "object") return d.message || d.msg || JSON.stringify(d);
+  return String(d);
 }
 
-function renderProperties(){
-  $("propertyGrid").innerHTML = visibleProperties().map(p => {
-    const locks = visibleLocks().filter(l => l.propertyId===p.id);
-    const units = [...new Set(locks.map(l => `${l.floor} · ${l.unit}`))];
-    return `<button type="button" class="lock-card" data-property="${p.id}"
-      aria-pressed="${p.id===selectedPropertyId}" aria-label="Show ${esc(p.name)}">
-      <div style="font-weight:700;font-size:1.05rem">🏠 ${esc(p.name)}</div>
-      <div class="muted small">${esc(orgById(p.orgId).name)} · Owner: ${esc(p.owner)} · Agent: ${esc(p.agents.join(", "))}</div>
-      <div class="muted small">${units.map(esc).join(" · ")}</div>
-      <div class="row" style="margin-top:10px">
-        <span class="pill ${p.hubOnline?"ok":"bad"}">Hub ${p.hubOnline?"online":"offline"}</span>
-        <span class="pill ok">${locks.length} lock${locks.length===1?"":"s"} in your scope</span>
-      </div></button>`;
-  }).join("");
-  document.querySelectorAll("[data-property]").forEach(b =>
-    b.addEventListener("click", () => {
-      selectedPropertyId = b.dataset.property;
-      selectedLockId = propertyLocks()[0].id;
-      renderAll();
-    }));
+/* ---------- API ---------- */
+async function api(path, options){
+  const opts = options || {};
+  const method = opts.method || "GET";
+  const headers = {};
+  let body;
+  if(opts.body !== undefined){ headers["Content-Type"] = "application/json"; body = JSON.stringify(opts.body); }
+  if(method !== "GET" && csrf) headers["X-CSRF-Token"] = csrf;
+  let res;
+  try{
+    res = await fetch(API_BASE + path, {method, headers, body, credentials: "same-origin"});
+  }catch(e){
+    throw new Error("Could not reach the server. Check your connection and try again.");
+  }
+  let data = null;
+  const text = await res.text();
+  if(text){ try{ data = JSON.parse(text); }catch(e){ data = null; } }
+  if(!res.ok){
+    const err = new Error(detailText(data, "Request failed (" + res.status + ")."));
+    err.status = res.status;
+    throw err;
+  }
+  return data || {};
+}
+function storeAuth(data){
+  if(!data) return;
+  if(data.csrf) csrf = data.csrf;
+  if(data.user) me = data.user;
+  const must = data.must_change_password != null ? data.must_change_password
+             : (data.user && data.user.must_change_password);
+  if(must != null) pendingMustChangePassword = !!must;
 }
 
-function renderLocks(){
-  const locks = propertyLocks();
-  $("lockGrid").innerHTML = locks.map(l => `
-    <button type="button" class="lock-card" data-lock="${l.id}"
-      aria-pressed="${l.id===selectedLockId}" aria-label="Show ${esc(l.name)}">
-      <div style="font-weight:700;font-size:1.05rem">🔐 ${esc(l.name)}</div>
-      <div class="muted small">${esc(l.floor)} · ${esc(l.unit)} · ${visibleUsers(l).length} user${visibleUsers(l).length===1?"":"s"} visible</div>
-      <div class="row" style="margin-top:10px">${btPill(l)} ${battPill(l.battery)}</div>
-    </button>`).join("");
-  document.querySelectorAll("[data-lock]").forEach(b =>
-    b.addEventListener("click", () => { selectedLockId = b.dataset.lock; renderAll(); }));
-  $("addLock").innerHTML = visibleLocks().map(l =>
-    `<option value="${l.id}"${l.id===selectedLockId?" selected":""}>${esc(propertyById(l.propertyId).name)} — ${esc(l.name)} (${esc(l.floor)})</option>`).join("");
-  const access = $("addAccess");
-  access.querySelector('option[value="permanent"]').disabled = currentRole==="resident";
-  if(currentRole==="resident"){ access.value="temporary"; }
-  access.dispatchEvent(new Event("change"));
-  $("addTitle").textContent = currentRole==="resident" ? "Add a temporary guest PIN" : "Add user";
+/* ---------- UI helpers ---------- */
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3200);
+}
+const VIEWS = ["loading","setup","enrol","login","totp","dashboard","property","lock","people"];
+function show(view){
+  currentView = view;
+  VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
+  const signedIn = !!me && ["dashboard","property","lock","people"].includes(view);
+  $("logoutBtn").classList.toggle("hidden", !signedIn);
+  $("passwordBtn").classList.toggle("hidden", !signedIn);
+  $("userChip").classList.toggle("hidden", !signedIn);
+  if(signedIn){
+    $("userChip").innerHTML = esc(me.name || me.username || me.email || "") +
+      " · <b>" + esc(cap(roleOf(me))) + "</b>";
+  }
+  window.scrollTo({top: 0});
+}
+function openModal(id){
+  $(id).classList.remove("hidden");
+  const f = $(id).querySelector("input:not([type=hidden]),select,button:not(:disabled)");
+  if(f) f.focus();
+}
+function closeModal(id){ $(id).classList.add("hidden"); }
+function setBusy(form, busy){
+  form.querySelectorAll("button[type=submit]").forEach(b => { b.disabled = busy; });
+}
+async function copyText(text, doneMsg){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(doneMsg);
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(err){ ok = false; }
+    ta.remove();
+    toast(ok ? doneMsg : "Copy failed — select the text and copy it manually.");
+  }
 }
 
-function renderDetail(){
-  const l = visibleLocks().find(x => x.id===selectedLockId);
-  const users = visibleUsers(l);
-  const rows = users.length ? users.map(u => `
-    <tr>
-      <td><strong>${esc(u.name)}</strong><div class="muted small">Slot ${u.slot}</div></td>
-      <td>${u.access==="permanent" ? "Permanent"
-          : `Temporary<div class="muted small">${esc(u.start)} → ${esc(u.end)}</div>`}</td>
-      <td>${u.verified ? '<span class="pill ok">✓ verified on lock</span>'
-                        : '<span class="pill warn">not verified</span>'}</td>
-      <td style="text-align:right">${canDelete(u) ? `
-        <button type="button" class="btn danger" data-delete="${u.slot}"
-          aria-label="Delete ${esc(u.name)} from ${esc(l.name)}">Delete</button>` : ""}</td>
-    </tr>`).join("")
-    : '<tr><td colspan="4" class="muted">No users visible to you on this lock.</td></tr>';
-  $("lockDetail").innerHTML = `
-    <div class="row" style="justify-content:space-between">
-      <h2 id="detailTitle">${esc(l.name)} <span class="muted small">· ${esc(propertyById(l.propertyId).name)} · ${esc(l.floor)} · ${esc(l.unit)}</span></h2>
-      <button type="button" class="btn secondary small" id="verifyBtn">Verify connection</button>
-    </div>
-    <p class="row">${btPill(l)} ${battPill(l.battery)}
-      ${l.signal!==null?`<span class="pill ok">Signal ${l.signal} dBm</span>`:""}
-      ${l.adminReady?'<span class="pill ok">Admin ready — no passcode to enter</span>'
-                    :'<span class="pill bad">Admin not ready</span>'}</p>
-    <p id="verifyResult" role="status" aria-live="polite"></p>
-    <h3>${currentRole==="resident" ? "Your access and guests" : "Users on this lock"}</h3>
-    <table>
-      <thead><tr><th>User</th><th>Access</th><th>Status</th><th></th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  $("verifyBtn").addEventListener("click", () => {
-    const r = $("verifyResult");
-    r.textContent = "Verifying…";
-    setTimeout(() => {
-      r.innerHTML = l.bluetooth==="offline"
-        ? '<span class="notice warn" style="display:block">Lock not reachable over Bluetooth. Check the floor gateway/proxy is powered and near the lock. This is a range problem, not a passcode problem.</span>'
-        : `<span class="notice" style="display:block">Connection OK — Bluetooth reachable, admin ready, ${users.length} user(s) visible to you.</span>`;
-      addActivity(l.propertyId, `Connection verified for ${l.name} — ${l.bluetooth==="offline"?"not reachable":`admin ready, ${users.length} users visible`}`);
-    }, 700);
-  });
-  document.querySelectorAll("[data-delete]").forEach(b =>
-    b.addEventListener("click", () => askDelete(l, Number(b.dataset.delete))));
+/* ---------- Auth flow ---------- */
+function showEnrol(data){
+  recoveryCodes = Array.isArray(data.recovery_codes) ? data.recovery_codes : [];
+  $("enrolSecret").textContent = data.totp_secret || "";
+  const uri = data.otpauth_uri || "";
+  const link = $("enrolLink");
+  if(uri.indexOf("otpauth://") === 0){ link.href = uri; link.classList.remove("hidden"); }
+  else link.classList.add("hidden");
+  $("enrolRecovery").innerHTML = recoveryCodes.length
+    ? recoveryCodes.map(c => '<li>' + esc(c) + '</li>').join("")
+    : '<li style="grid-column:1/-1">No recovery codes were returned.</li>';
+  $("enrolCode").value = "";
+  $("enrolErr").textContent = "";
+  show("enrol");
+  $("enrolCode").focus();
+}
+async function ensureMe(){
+  if(me && csrf) return;
+  const data = await api("/web/me");
+  storeAuth(data);
+}
+async function enterApp(){
+  await ensureMe();
+  renderDashboardShell();
+  show("dashboard");
+  $("dashBody").innerHTML = '<div class="empty">Loading properties…</div>';
+  try{
+    await refreshProperties();
+  }catch(e){
+    $("dashBody").innerHTML = '<div class="empty"><b>Could not load properties</b><br>' +
+      esc(e.message) + '<div class="rowbtns"><button class="btn" type="button" id="dashRetryBtn">Try again</button></div></div>';
+    $("dashRetryBtn").addEventListener("click", async () => {
+      try{ await refreshProperties(); }catch(err){ toast(err.message); }
+    });
+  }
+  if(pendingMustChangePassword){
+    pendingMustChangePassword = false;
+    openChangePassword(true);
+  }
+}
+/* Handles setup / login / login-totp responses. */
+async function handleAuthResponse(data){
+  storeAuth(data);
+  if(data.needs_totp_enrol || data.totp_secret){ showEnrol(data); return; }
+  if(data.needs_totp){
+    $("totpCode").value = "";
+    $("totpErr").textContent = "";
+    show("totp");
+    $("totpCode").focus();
+    return;
+  }
+  await enterApp();
+  toast("Welcome back" + (me && me.name ? ", " + me.name : ""));
+}
+async function init(){
+  show("loading");
+  $("loadingText").textContent = "Loading…";
+  $("loadingErr").textContent = "";
+  $("retryBtn").classList.add("hidden");
+  if(AUTH.mode === "ha"){
+    $("haLogin").classList.remove("hidden");
+    $("loginForm").classList.add("hidden");
+  }
+  try{
+    const status = await api("/web/setup/status");
+    if(status.needs_setup){ show("setup"); $("setupCode").focus(); return; }
+  }catch(e){
+    $("loadingText").textContent = "Remote Manager could not start.";
+    $("loadingErr").textContent = e.message;
+    $("retryBtn").classList.remove("hidden");
+    return;
+  }
+  try{
+    const data = await api("/web/me");
+    storeAuth(data);
+    if(me){ await enterApp(); return; }
+    show("login");
+  }catch(e){
+    me = null; csrf = null;
+    show("login");
+  }
 }
 
-function renderActivity(){
-  const items = demo.activity.filter(a => role().propertyIds.includes(a.propertyId));
-  $("activityList").innerHTML = items.map(a =>
-    `<li><span class="muted small">${esc(a.when)} · ${esc(propertyById(a.propertyId).name)}</span><br>${esc(a.text)}</li>`).join("")
-    || '<li class="muted">No activity in your scope.</li>';
-}
-function addActivity(propertyId, text){
-  demo.activity.unshift({propertyId, when:new Date().toLocaleString("en-GB",
-    {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}), text});
-  renderActivity();
-}
-function renderAll(){ renderScope(); renderProperties(); renderLocks(); renderDetail(); renderActivity(); }
+$("retryBtn").addEventListener("click", init);
+$("haLoginBtn").addEventListener("click", () => { window.location.href = AUTH.haLoginUrl; });
 
-document.querySelectorAll("[data-role]").forEach(b =>
-  b.addEventListener("click", () => { currentRole = b.dataset.role; ensureSelection(); renderAll(); }));
-
-/* Delete with confirmation */
-let pendingDelete = null;
-function askDelete(lock, slot){
-  const u = lock.users.find(x => x.slot===slot);
-  pendingDelete = {lock, slot};
-  $("deleteText").textContent = `Delete "${u.name}" (slot ${slot}) from ${lock.name}?`;
-  $("deleteDialog").showModal();
-}
-$("deleteCancel").addEventListener("click", () => $("deleteDialog").close());
-$("deleteConfirm").addEventListener("click", () => {
-  const {lock, slot} = pendingDelete;
-  const u = lock.users.find(x => x.slot===slot);
-  lock.users = lock.users.filter(x => x.slot!==slot);
-  addActivity(lock.propertyId, `${u.name} deleted from ${lock.name} by ${role().person} (${role().label})`);
-  $("deleteDialog").close();
-  renderAll();
+$("setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("setupErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/setup", {method: "POST", body: {
+      setup_code: $("setupCode").value.trim(),
+      username: "srexrm",
+      email: $("setupEmail").value.trim(),
+      name: $("setupName").value.trim(),
+      password: $("setupPassword").value
+    }});
+    $("setupPassword").value = "";
+    await handleAuthResponse(data);
+  }catch(err){ $("setupErr").textContent = err.message; }
+  setBusy(e.target, false);
 });
 
-/* Show/Hide toggles */
-document.querySelectorAll("[data-toggle]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const input = $(btn.dataset.toggle);
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    btn.textContent = show ? "Hide" : "Show";
-    btn.setAttribute("aria-pressed", String(show));
-    input.focus();
-  });
+$("enrolForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("enrolCode").value.trim();
+  if(!/^\d{6}$/.test(code)){ $("enrolErr").textContent = "Enter the 6-digit code from Google Authenticator."; return; }
+  $("enrolErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/totp/confirm", {method: "POST", body: {code}});
+    storeAuth(data);
+    recoveryCodes = [];
+    await enterApp();
+    toast("Authenticator linked — you're in");
+  }catch(err){ $("enrolErr").textContent = err.message; }
+  setBusy(e.target, false);
 });
+$("copyRecoveryBtn").addEventListener("click", () =>
+  copyText(recoveryCodes.join("\n"), "Recovery codes copied"));
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/login", {method: "POST", body: {
+      identifier: $("loginId").value.trim(),
+      password: $("loginPassword").value
+    }});
+    $("loginPassword").value = "";
+    await handleAuthResponse(data);
+  }catch(err){ $("loginErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
+$("totpForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("totpCode").value.trim();
+  if(!code){ $("totpErr").textContent = "Enter the 6-digit code."; return; }
+  $("totpErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/login/totp", {method: "POST", body: {code}});
+    await handleAuthResponse(data);
+  }catch(err){ $("totpErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  let errMsg = "";
+  try{ await api("/web/logout", {method: "POST", body: {}}); }
+  catch(e){ errMsg = e.message; }
+  csrf = null; me = null; properties = []; people = []; hubs = [];
+  currentProperty = null; currentLock = null;
+  pendingMustChangePassword = false;
+  document.querySelectorAll(".overlay").forEach(el => el.classList.add("hidden"));
+  show("login");
+  toast(errMsg ? "Signed out on this device. Server said: " + errMsg : "Logged out");
+});
+
+/* ---------- Change password ---------- */
+function openChangePassword(forced){
+  $("changePasswordSub").textContent = forced
+    ? "You signed in with a temporary password. Choose your own password to continue."
+    : "Choose a new password.";
+  $("cpCancelBtn").classList.toggle("hidden", !!forced);
+  $("changePasswordModal").dataset.locked = forced ? "1" : "";
+  $("cpErr").textContent = "";
+  $("changePasswordForm").reset();
+  openModal("changePasswordModal");
+  $("cpCurrent").focus();
+}
+$("passwordBtn").addEventListener("click", () => openChangePassword(false));
+$("changePasswordForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if($("cpNew").value !== $("cpConfirm").value){
+    $("cpErr").textContent = "The new passwords do not match."; return;
+  }
+  $("cpErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/change-password", {method: "POST", body: {
+      current_password: $("cpCurrent").value,
+      new_password: $("cpNew").value
+    }});
+    e.target.reset();
+    $("changePasswordModal").dataset.locked = "";
+    closeModal("changePasswordModal");
+    toast("Password changed");
+  }catch(err){ $("cpErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+
+/* ---------- Dashboard ---------- */
+function renderDashboardShell(){
+  const admin = roleOf(me) === "admin";
+  $("dashTitle").textContent = admin ? "All properties" : "Your properties";
+  $("dashSub").textContent = admin
+    ? "Admin view — every client and property. Tap a tile to manage it."
+    : "Tap a property to manage its locks.";
+  $("addPropertyBtn").classList.toggle("hidden", !admin);
+}
+async function refreshProperties(){
+  const data = await api("/web/properties");
+  properties = Array.isArray(data.properties) ? data.properties : [];
+  /* Re-bind the open property/lock to the fresh objects. */
+  if(currentProperty){
+    const p = properties.find(x => String(x.id) === String(currentProperty.id));
+    if(p){
+      currentProperty = p;
+      if(currentLock){
+        currentLock = locksOf(p).find(l => l.lock_mac === currentLock.lock_mac) || null;
+      }
+    }else{ currentProperty = null; currentLock = null; }
+  }
+  renderDashboard();
+  if(currentView === "property" && currentProperty) renderProperty();
+  if(currentView === "lock" && currentProperty && currentLock) renderLock();
+  if((currentView === "property" || currentView === "lock") && !currentProperty) show("dashboard");
+  if(currentView === "lock" && currentProperty && !currentLock){ renderProperty(); show("property"); }
+}
+function userCount(p){ return locksOf(p).reduce((n, l) => n + usersOf(l).length, 0); }
+function renderDashboard(){
+  renderDashboardShell();
+  const body = $("dashBody");
+  if(!properties.length){
+    if(roleOf(me) === "admin"){
+      body.innerHTML =
+        '<div class="empty"><b>No properties yet</b><br>' +
+        'Create a client, then add their property and link a hub lock to it.' +
+        '<div class="rowbtns">' +
+        '<button class="btn" type="button" id="emptyCreateClientBtn">＋ Create client</button>' +
+        '<button class="btn sec" type="button" id="emptyAddPropertyBtn">＋ Add property</button>' +
+        '</div></div>';
+      $("emptyCreateClientBtn").addEventListener("click", () => openInvite("client"));
+      $("emptyAddPropertyBtn").addEventListener("click", openAddProperty);
+    }else{
+      body.innerHTML =
+        '<div class="empty"><b>No properties yet</b><br>' +
+        'Nothing has been assigned to your account. Please contact your admin and ask them to add your property.</div>';
+    }
+    return;
+  }
+  body.innerHTML = '<div class="tiles">' + properties.map((p, i) => {
+    const locks = locksOf(p);
+    return '<button class="tile" type="button" data-property="' + i + '">' +
+      '<div class="top"><h2>' + esc(p.name) + '</h2><span class="dot' + (p.online ? "" : " warn") + '"></span></div>' +
+      '<p class="meta">' + locks.length + ' lock' + (locks.length === 1 ? "" : "s") +
+        ' · ' + userCount(p) + ' users</p>' +
+      (p.client_name ? '<span class="pill">' + esc(p.client_name) + '</span>' : "") +
+      '<span class="pill' + (p.online ? " amber" : "") + '">' + (p.online ? "Hub online" : "Hub offline") + '</span>' +
+      '<div class="go">Manage →</div></button>';
+  }).join("") + '</div>';
+  body.querySelectorAll("[data-property]").forEach(el =>
+    el.addEventListener("click", () => openProperty(Number(el.dataset.property))));
+}
+$("refreshDashBtn").addEventListener("click", async () => {
+  try{ await refreshProperties(); toast("Properties refreshed"); }
+  catch(e){ toast(e.message); }
+});
+
+/* ---------- Property -> locks ---------- */
+function openProperty(index){
+  currentProperty = properties[index];
+  currentLock = null;
+  renderProperty();
+  show("property");
+}
+function renderProperty(){
+  const p = currentProperty;
+  $("crumbProperty").textContent = p.name || "";
+  $("propertyTitle").textContent = p.name || "";
+  $("propertySub").textContent = (p.client_name ? p.client_name + " · " : "") +
+    (p.online ? "Hub online. " : "Hub offline — users shown from last sync. ") +
+    "Tap a lock to manage its users.";
+  const locks = locksOf(p);
+  if(!locks.length){
+    $("lockBody").innerHTML = '<div class="empty"><b>No locks on this property yet</b><br>' +
+      'Ask your admin to link a lock from the hub.</div>';
+    return;
+  }
+  $("lockBody").innerHTML = '<div class="tiles">' + locks.map((l, i) => {
+    const bits = [usersOf(l).length + " users"];
+    if(l.battery != null) bits.push("Battery " + l.battery + "%");
+    return '<button class="tile" type="button" data-lock="' + i + '">' +
+      '<div class="top"><h2>🔐 ' + esc(lockLabel(l)) + '</h2><span class="dot' + (p.online ? "" : " warn") + '"></span></div>' +
+      '<p class="meta">' + esc(bits.join(" · ")) + '</p>' +
+      '<span class="pill' + (p.online ? " amber" : "") + '">' + (p.online ? "Online" : "Offline — check Bluetooth") + '</span>' +
+      (l.admin_ready === false ? '<span class="pill bad">Admin not ready</span>' : "") +
+      (l.last_error ? '<div class="lasterr">' + esc(l.last_error) + '</div>' : "") +
+      '<div class="go">Manage users →</div></button>';
+  }).join("") + '</div>';
+  $("lockBody").querySelectorAll("[data-lock]").forEach(el =>
+    el.addEventListener("click", () => openLock(Number(el.dataset.lock))));
+}
+
+/* ---------- Lock -> users ---------- */
+function openLock(index){
+  currentLock = locksOf(currentProperty)[index];
+  renderLock();
+  show("lock");
+}
+function renderLock(){
+  const p = currentProperty, l = currentLock;
+  $("crumbLockProperty").textContent = p.name || "";
+  $("crumbLock").textContent = lockLabel(l);
+  $("lockTitle").textContent = "🔐 " + lockLabel(l);
+  const bits = [p.online ? "Online" : "Offline — users shown from last sync"];
+  if(l.battery != null) bits.push("Battery " + l.battery + "%");
+  if(l.admin_ready != null) bits.push(l.admin_ready ? "Admin ready" : "Admin not ready");
+  bits.push(usersOf(l).length + " users");
+  $("lockSub").textContent = bits.join(" · ") + (l.last_error ? " · Last error: " + l.last_error : "");
+  const users = usersOf(l);
+  $("userList").innerHTML = users.length ? users.map((u, i) => {
+    const meta = [];
+    if(u.slot != null) meta.push("Slot " + u.slot);
+    if(u.access_type) meta.push(cap(u.access_type));
+    if(u.start || u.end) meta.push(fmtWhen(u.start) + " → " + fmtWhen(u.end));
+    return '<div class="user">' +
+      '<div class="avatar">' + esc(String(u.name || "?").trim().charAt(0).toUpperCase() || "?") + '</div>' +
+      '<div class="who"><b>' + esc(u.name) + '</b><span>' + esc(meta.join(" · ")) + '</span></div>' +
+      '<span class="' + (u.verified ? "verified" : "pending") + '">' + (u.verified ? "✓ Verified" : "Pending") + '</span>' +
+      '<button class="del" type="button" data-delete="' + i + '">Remove</button></div>';
+  }).join("")
+  : '<div class="empty">No users yet.<br>Tap <b>Add user</b> to create the first PIN.</div>';
+  $("userList").querySelectorAll("[data-delete]").forEach(el =>
+    el.addEventListener("click", () => askDelete(Number(el.dataset.delete))));
+}
+$("backToProperty").addEventListener("click", () => { renderProperty(); show("property"); });
+
+/* ---------- Lock commands (queued to the hub, then polled) ---------- */
+const DONE_STATES = ["done","completed","complete","success","succeeded","ok"];
+const FAILED_STATES = ["failed","error","rejected","cancelled","canceled"];
+function commandDetail(data){
+  if(!data) return "";
+  const r = data.result;
+  if(typeof r === "string") return r;
+  if(r && typeof r === "object") return r.detail || r.message || r.error || "";
+  return data.detail || data.message || data.error || "";
+}
+function setCommandState(state, title, detail){
+  $("commandStatus").textContent = title;
+  $("commandDetail").textContent = detail || "";
+  const spinning = state === "pending";
+  $("commandSpinner").classList.toggle("hidden", !spinning);
+  const icon = $("commandIcon");
+  icon.classList.toggle("hidden", spinning);
+  icon.className = "cmdicon" + (spinning ? " hidden" : " " + state);
+  icon.textContent = state === "done" ? "✓" : (state === "failed" ? "✕" : "…");
+  const btn = $("commandCloseBtn");
+  btn.disabled = spinning;
+  btn.textContent = spinning ? "Please wait…" : "Close";
+}
+/* POSTs a command and polls every 2s for up to 60s. Returns true when done. */
+async function runCommand(payload, title, sub){
+  $("commandTitle").textContent = title;
+  $("commandSub").textContent = sub || "";
+  $("commandModal").dataset.locked = "1";
+  setCommandState("pending", "Sending to the hub…",
+    "The lock is reached over Bluetooth, so this can take a few seconds.");
+  openModal("commandModal");
+  let outcome = "failed";
+  try{
+    const created = await api("/web/locks/command", {method: "POST", body: payload});
+    const id = created.command_id != null ? created.command_id : created.id;
+    let status = String(created.status || "pending").toLowerCase();
+    if(id == null && !DONE_STATES.includes(status) && !FAILED_STATES.includes(status)){
+      throw new Error("The server did not return a command id.");
+    }
+    const started = Date.now();
+    while(!DONE_STATES.includes(status) && !FAILED_STATES.includes(status)){
+      if(Date.now() - started >= 60000){ status = "timeout"; break; }
+      const secs = Math.round((Date.now() - started) / 1000);
+      setCommandState("pending", "Pending — waiting for the lock…",
+        "Sent to the hub" + (secs ? " " + secs + "s ago" : "") + ". Keep this page open.");
+      await sleep(2000);
+      const polled = await api("/web/commands/" + encodeURIComponent(id));
+      status = String(polled.status || "pending").toLowerCase();
+      if(DONE_STATES.includes(status) || FAILED_STATES.includes(status)){
+        created.result = polled.result;
+        created.detail = polled.detail;
+        created.message = polled.message;
+        created.error = polled.error;
+      }
+    }
+    if(DONE_STATES.includes(status)){
+      outcome = "done";
+      setCommandState("done", "Done", commandDetail(created) || "The lock confirmed the change.");
+    }else if(status === "timeout"){
+      outcome = "timeout";
+      setCommandState("failed", "Still pending after 60 seconds",
+        "The hub or lock may be offline. The command may still complete — refresh in a minute to check.");
+    }else{
+      setCommandState("failed", "Failed",
+        commandDetail(created) || "The lock did not accept the change. Check the lock is in Bluetooth range and try again.");
+    }
+  }catch(e){
+    setCommandState("failed", "Failed", e.message);
+  }
+  $("commandModal").dataset.locked = "";
+  if(outcome === "done" || outcome === "timeout"){
+    try{ await refreshProperties(); }catch(e){ /* status already shown */ }
+  }
+  return outcome === "done";
+}
+$("commandCloseBtn").addEventListener("click", () => closeModal("commandModal"));
+function lockCommandBase(){
+  return {property_id: currentProperty.id, lock_mac: currentLock.lock_mac};
+}
 
 /* Add user */
-$("addAccess").addEventListener("change", e => {
-  const temp = e.target.value === "temporary";
-  $("startWrap").classList.toggle("hidden", !temp);
-  $("endWrap").classList.toggle("hidden", !temp);
-  $("addStart").required = temp; $("addEnd").required = temp;
+function setAccessType(t){
+  accessType = t;
+  $("typePermanent").classList.toggle("on", t === "permanent");
+  $("typeTemporary").classList.toggle("on", t === "temporary");
+  $("dateRow").classList.toggle("hidden", t !== "temporary");
+}
+$("typePermanent").addEventListener("click", () => setAccessType("permanent"));
+$("typeTemporary").addEventListener("click", () => setAccessType("temporary"));
+$("pinToggle").addEventListener("click", () => {
+  const pin = $("newPin"), showPin = pin.type === "password";
+  pin.type = showPin ? "text" : "password";
+  $("pinToggle").textContent = showPin ? "Hide" : "Show";
 });
-$("genPin").addEventListener("click", () => {
-  const pin = String(Math.floor(100000 + Math.random()*900000));
-  const input = $("addPin");
-  input.value = pin; input.type = "text";
-  const btn = document.querySelector('[data-toggle="addPin"]');
-  btn.textContent = "Hide"; btn.setAttribute("aria-pressed","true");
-  $("addResult").textContent = "Generated PIN shown once — give it to the user now, it will not be shown again.";
+$("addUserBtn").addEventListener("click", () => {
+  $("addUserSub").textContent = (currentProperty.name || "") + " · " + lockLabel(currentLock);
+  $("addUserErr").textContent = "";
+  openModal("addUserModal");
+  $("newName").focus();
 });
-$("addForm").addEventListener("submit", e => {
+$("addUserForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const lock = visibleLocks().find(x => x.id === $("addLock").value);
-  if(!lock) return;
-  const name = $("addName").value.trim();
-  const access = currentRole==="resident" ? "temporary" : $("addAccess").value;
-  const slot = lock.users.length ? Math.max(...lock.users.map(u=>u.slot))+1 : 1;
-  const fmt = v => v ? new Date(v).toLocaleString("en-GB",
-    {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
-  lock.users.push({slot, name, access, verified: lock.bluetooth!=="offline",
-    start: fmt($("addStart").value), end: fmt($("addEnd").value),
-    owner: currentRole==="resident" ? "Sam Resident" : undefined,
-    guest: currentRole==="resident"});
-  selectedPropertyId = lock.propertyId;
-  selectedLockId = lock.id;
-  $("addPin").value = "";               /* PIN wiped from page immediately */
-  $("addResult").innerHTML = lock.bluetooth==="offline"
-    ? '<span class="notice warn" style="display:block">Queued: lock offline. The command expires if the hub cannot deliver it in time.</span>'
-    : `<span class="notice" style="display:block">${esc(name)} added to ${esc(lock.name)} (slot ${slot}) and verified on the lock. PIN not stored on this page.</span>`;
-  addActivity(lock.propertyId, `${name} added to ${lock.name} (${access}) by ${role().person}${lock.bluetooth==="offline"?" — queued, lock offline":" — verified on lock"}`);
-  e.target.reset();
-  renderAll();
+  const name = $("newName").value.trim(), pin = $("newPin").value.trim();
+  if(!/^\d{4,9}$/.test(pin)){ $("addUserErr").textContent = "PIN must be 4–9 digits."; return; }
+  let start = null, end = null;
+  if(accessType === "temporary"){
+    if(!$("startDate").value || !$("endDate").value){
+      $("addUserErr").textContent = "Choose start and end for temporary access."; return;
+    }
+    start = new Date($("startDate").value).toISOString();
+    end = new Date($("endDate").value).toISOString();
+    if(end <= start){ $("addUserErr").textContent = "The end must be after the start."; return; }
+  }
+  $("addUserErr").textContent = "";
+  closeModal("addUserModal");
+  const ok = await runCommand(
+    Object.assign(lockCommandBase(), {type: "add_user", name, pin, access_type: accessType, start, end}),
+    "Adding " + name, (currentProperty.name || "") + " · " + lockLabel(currentLock));
+  if(ok){
+    e.target.reset(); setAccessType("permanent");
+    $("newPin").type = "password"; $("pinToggle").textContent = "Show";
+    toast(name + " added to " + lockLabel(currentLock));
+  }
 });
 
-/* Login: credentials, then Google Authenticator TOTP (mock) */
-$("loginForm").addEventListener("submit", e => {
+/* Delete user */
+function askDelete(index){
+  deleteTarget = usersOf(currentLock)[index];
+  $("deleteSub").textContent = deleteTarget.name + " will lose access to " +
+    lockLabel(currentLock) + " once the lock confirms.";
+  $("deleteErr").textContent = "";
+  openModal("deleteModal");
+}
+$("confirmDeleteBtn").addEventListener("click", async () => {
+  if(!deleteTarget) return;
+  const target = deleteTarget;
+  closeModal("deleteModal");
+  const ok = await runCommand(
+    Object.assign(lockCommandBase(), {type: "delete_user", user_id: target.id}),
+    "Removing " + target.name, (currentProperty.name || "") + " · " + lockLabel(currentLock));
+  if(ok) toast(target.name + " removed");
+  deleteTarget = null;
+});
+
+/* Verify / refresh */
+$("verifyBtn").addEventListener("click", async () => {
+  await runCommand(
+    Object.assign(lockCommandBase(), {type: "verify_connection"}),
+    "Verifying connection", (currentProperty.name || "") + " · " + lockLabel(currentLock));
+});
+$("refreshBtn").addEventListener("click", async () => {
+  await runCommand(
+    Object.assign(lockCommandBase(), {type: "refresh_users"}),
+    "Refreshing users", (currentProperty.name || "") + " · " + lockLabel(currentLock));
+});
+
+/* ---------- People ---------- */
+function inviteRoles(){
+  const r = roleOf(me);
+  if(r === "admin") return ["client", "agent", "resident"];
+  if(r === "client") return ["agent", "resident"];
+  return [];
+}
+function canDisable(person){
+  if(!person || person.disabled) return false;
+  if(me && String(person.id) === String(me.id)) return false;
+  const mine = roleOf(me), theirs = roleOf(person);
+  if(mine === "admin") return theirs !== "admin";
+  if(mine === "client") return theirs === "agent" || theirs === "resident";
+  return false;
+}
+async function loadPeople(){
+  const data = await api("/web/people");
+  people = Array.isArray(data.people) ? data.people : [];
+  return people;
+}
+async function openPeople(){
+  show("people");
+  $("peopleSub").textContent = roleOf(me) === "admin"
+    ? "Admin sees everyone. Clients invite their own agents and residents."
+    : "People who can sign in for your properties.";
+  $("peopleToolbar").classList.toggle("hidden", !inviteRoles().length);
+  $("peopleErr").textContent = "";
+  $("peopleList").innerHTML = '<div class="empty">Loading people…</div>';
+  try{
+    await loadPeople();
+    renderPeople();
+  }catch(e){
+    $("peopleList").innerHTML = "";
+    $("peopleErr").textContent = e.message;
+  }
+}
+function renderPeople(){
+  if(!people.length){
+    $("peopleList").innerHTML = '<div class="empty"><b>No people yet</b><br>' +
+      (inviteRoles().length ? "Tap Invite person to add the first one." : "Nobody has been added yet.") + '</div>';
+    return;
+  }
+  $("peopleList").innerHTML = people.map((p, i) => {
+    const meta = [p.username, p.email, scopeText(p.scope)].filter(Boolean).join(" · ");
+    return '<div class="person' + (p.disabled ? " is-disabled" : "") + '">' +
+      '<div class="avatar">' + esc(String(p.name || p.username || "?").trim().charAt(0).toUpperCase() || "?") + '</div>' +
+      '<div class="who"><b>' + esc(p.name || p.username || p.email) + '</b><span>' + esc(meta) + '</span></div>' +
+      (p.disabled ? '<span class="pill bad">Disabled</span>' : "") +
+      (p.must_change_password && !p.disabled ? '<span class="pill">Temp password</span>' : "") +
+      '<span class="pill' + (roleOf(p) === "admin" ? " amber" : "") + '">' + esc(cap(roleOf(p))) + '</span>' +
+      (canDisable(p) ? '<button class="del" type="button" data-disable="' + i + '">Disable</button>' : "") +
+      '</div>';
+  }).join("");
+  $("peopleList").querySelectorAll("[data-disable]").forEach(el =>
+    el.addEventListener("click", () => askDisable(Number(el.dataset.disable))));
+}
+function askDisable(index){
+  const person = people[index];
+  $("confirmTitle").textContent = "Disable " + (person.name || person.username) + "?";
+  $("confirmSub").textContent = "They will no longer be able to sign in to Remote Manager. " +
+    "Their PIN on any lock is not changed by this.";
+  $("confirmBtn").textContent = "Disable";
+  $("confirmErr").textContent = "";
+  confirmAction = async () => {
+    await api("/web/people/" + encodeURIComponent(person.id) + "/disable", {method: "POST", body: {}});
+    await loadPeople();
+    renderPeople();
+    toast((person.name || person.username) + " disabled");
+  };
+  openModal("confirmModal");
+}
+$("confirmBtn").addEventListener("click", async e => {
+  if(!confirmAction) return;
+  e.target.disabled = true;
+  $("confirmErr").textContent = "";
+  try{
+    await confirmAction();
+    confirmAction = null;
+    closeModal("confirmModal");
+  }catch(err){ $("confirmErr").textContent = err.message; }
+  e.target.disabled = false;
+});
+$("peopleBtn").addEventListener("click", openPeople);
+
+/* Invite */
+function fillInviteProperties(){
+  $("inviteProperty").innerHTML = '<option value="">No property yet</option>' +
+    properties.map((p, i) => '<option value="' + i + '">' + esc(p.name) + '</option>').join("");
+  fillInviteLocks();
+}
+function fillInviteLocks(){
+  const idx = $("inviteProperty").value;
+  const locks = idx === "" ? [] : locksOf(properties[Number(idx)]);
+  $("inviteLock").innerHTML = '<option value="">No specific lock</option>' +
+    locks.map(l => '<option value="' + esc(l.lock_mac) + '">' + esc(lockLabel(l)) + '</option>').join("");
+}
+$("inviteProperty").addEventListener("change", fillInviteLocks);
+function openInvite(presetRole){
+  const roles = inviteRoles();
+  if(!roles.length){ toast("Your role cannot invite people."); return; }
+  const labels = {
+    client: "Client — own properties",
+    agent: "Agent — assigned properties",
+    resident: "Resident — own unit"
+  };
+  $("inviteRole").innerHTML = roles.map(r =>
+    '<option value="' + r + '">' + labels[r] + '</option>').join("");
+  if(presetRole && roles.includes(presetRole)) $("inviteRole").value = presetRole;
+  $("inviteForm").reset();
+  if(presetRole && roles.includes(presetRole)) $("inviteRole").value = presetRole;
+  fillInviteProperties();
+  $("inviteErr").textContent = "";
+  openModal("inviteModal");
+  $("inviteName").focus();
+}
+$("inviteBtn").addEventListener("click", () => openInvite());
+$("inviteForm").addEventListener("submit", async e => {
   e.preventDefault();
-  $("loginForm").classList.add("hidden");
-  $("totpForm").classList.remove("hidden");
-  $("totp").focus();
+  const propIdx = $("inviteProperty").value;
+  const payload = {
+    name: $("inviteName").value.trim(),
+    email: $("inviteEmail").value.trim(),
+    username: $("inviteUsername").value.trim(),
+    role: $("inviteRole").value,
+    property_id: propIdx === "" ? null : properties[Number(propIdx)].id,
+    lock_mac: $("inviteLock").value || null
+  };
+  $("inviteErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const data = await api("/web/people/invite", {method: "POST", body: payload});
+    closeModal("inviteModal");
+    e.target.reset();
+    if(currentView === "people"){
+      try{ await loadPeople(); renderPeople(); }catch(err){ /* invite itself succeeded */ }
+    }
+    if(data.temp_password){
+      tempPassword = data.temp_password;
+      const person = data.person || {};
+      $("tempWho").textContent = "Give this to " + (person.name || payload.name) +
+        " — they sign in as " + (person.username || payload.username) + ".";
+      $("tempPasswordValue").textContent = tempPassword;
+      openModal("tempPasswordModal");
+    }else{
+      toast("Invite created for " + payload.email);
+    }
+  }catch(err){ $("inviteErr").textContent = err.message; }
+  setBusy(e.target, false);
 });
-$("totpBack").addEventListener("click", () => {
-  $("totpForm").classList.add("hidden");
-  $("loginForm").classList.remove("hidden");
+$("copyTempBtn").addEventListener("click", () => copyText(tempPassword, "Temporary password copied"));
+
+/* ---------- Add property (admin) ---------- */
+function fillPropLocks(){
+  const hub = hubs.find(h => String(h.hub_id) === $("propHub").value);
+  const locks = hub && Array.isArray(hub.locks) ? hub.locks : [];
+  $("propLock").innerHTML = locks.length
+    ? locks.map((l, i) => '<option value="' + i + '">' +
+        esc(l.lock_name || l.lock_mac) + ' (' + esc(l.lock_mac) + ')' +
+        (Array.isArray(l.users) ? " · " + l.users.length + " users" : "") + '</option>').join("")
+    : '<option value="">No locks reported by this hub</option>';
+  syncPropLockName();
+}
+function syncPropLockName(){
+  const hub = hubs.find(h => String(h.hub_id) === $("propHub").value);
+  const locks = hub && Array.isArray(hub.locks) ? hub.locks : [];
+  const lock = locks[Number($("propLock").value)];
+  if(lock && !$("propLockName").dataset.touched){
+    $("propLockName").value = lock.lock_name || "";
+  }
+}
+$("propHub").addEventListener("change", fillPropLocks);
+$("propLock").addEventListener("change", syncPropLockName);
+$("propLockName").addEventListener("input", e => { e.target.dataset.touched = "1"; });
+async function openAddProperty(){
+  $("propErr").textContent = "";
+  $("addPropertyForm").reset();
+  delete $("propLockName").dataset.touched;
+  $("propClient").innerHTML = '<option value="">Loading clients…</option>';
+  $("propHub").innerHTML = '<option value="">Loading hubs…</option>';
+  $("propLock").innerHTML = "";
+  $("noClientRow").classList.add("hidden");
+  $("propSubmitBtn").disabled = false;
+  openModal("addPropertyModal");
+  try{
+    const results = await Promise.all([loadPeople(), api("/web/hubs")]);
+    hubs = Array.isArray(results[1].hubs) ? results[1].hubs : [];
+    const clients = people.filter(p => roleOf(p) === "client" && !p.disabled);
+    $("propClient").innerHTML = clients.length
+      ? clients.map(p => '<option value="' + people.indexOf(p) + '">' +
+          esc(p.name || p.username) + (p.email ? " (" + esc(p.email) + ")" : "") + '</option>').join("")
+      : '<option value="">No clients yet</option>';
+    $("noClientRow").classList.toggle("hidden", clients.length > 0);
+    $("propHub").innerHTML = hubs.length
+      ? hubs.map(h => '<option value="' + esc(h.hub_id) + '">' + esc(h.hub_id) +
+          (h.online ? " · online" : " · offline") +
+          (h.last_seen ? " · last seen " + esc(fmtWhen(h.last_seen)) : "") + '</option>').join("")
+      : '<option value="">No hubs connected yet</option>';
+    fillPropLocks();
+    $("propSubmitBtn").disabled = !clients.length || !hubs.length;
+    if(!hubs.length){
+      $("propErr").textContent = "No hubs have connected yet. Pair the hub first, then add the property.";
+    }
+  }catch(e){
+    $("propErr").textContent = e.message;
+  }
+}
+$("addPropertyBtn").addEventListener("click", openAddProperty);
+$("createClientBtn").addEventListener("click", () => {
+  closeModal("addPropertyModal");
+  openInvite("client");
 });
-$("totpForm").addEventListener("submit", e => {
+$("addPropertyForm").addEventListener("submit", async e => {
   e.preventDefault();
-  $("loginView").classList.add("hidden");
-  $("appView").classList.remove("hidden");
-  renderAll();
+  const client = people[Number($("propClient").value)];
+  const hub = hubs.find(h => String(h.hub_id) === $("propHub").value);
+  const locks = hub && Array.isArray(hub.locks) ? hub.locks : [];
+  const lock = locks[Number($("propLock").value)];
+  if(!client){ $("propErr").textContent = "Create a client first, then add their property."; return; }
+  if(!hub){ $("propErr").textContent = "Choose a hub."; return; }
+  if(!lock){ $("propErr").textContent = "Choose a lock reported by this hub."; return; }
+  $("propErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/properties", {method: "POST", body: {
+      name: $("propName").value.trim(),
+      client_id: client.id,
+      hub_id: hub.hub_id,
+      lock_mac: lock.lock_mac,
+      lock_name: $("propLockName").value.trim() || lock.lock_name || lock.lock_mac
+    }});
+    closeModal("addPropertyModal");
+    await refreshProperties();
+    show("dashboard");
+    toast("Property added");
+  }catch(err){ $("propErr").textContent = err.message; }
+  setBusy(e.target, false);
 });
-$("logoutBtn").addEventListener("click", () => {
-  $("appView").classList.add("hidden");
-  $("totpForm").classList.add("hidden");
-  $("loginForm").classList.remove("hidden");
-  $("loginView").classList.remove("hidden");
+
+/* ---------- Modal + navigation wiring ---------- */
+document.querySelectorAll("[data-close]").forEach(el =>
+  el.addEventListener("click", () => closeModal(el.dataset.close)));
+document.querySelectorAll(".overlay").forEach(el =>
+  el.addEventListener("click", e => {
+    if(e.target === el && el.dataset.locked !== "1") el.classList.add("hidden");
+  }));
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    document.querySelectorAll(".overlay").forEach(el => {
+      if(el.dataset.locked !== "1") el.classList.add("hidden");
+    });
+  }
 });
-if(!CONFIG.DEMO_MODE) $("modeBadge").textContent = "LIVE";
+document.querySelectorAll("[data-go]").forEach(el =>
+  el.addEventListener("click", () => {
+    if(el.dataset.go === "dashboard") renderDashboard();
+    show(el.dataset.go);
+  }));
+
+init();
 </script>
 </body>
 </html>
