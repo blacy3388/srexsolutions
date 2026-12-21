@@ -379,28 +379,71 @@
   .user.is-pending{border-color:var(--bad)}
   .slotpoolsec{border-top:1px solid var(--border);margin-top:16px;padding-top:6px}
   .slotpoolsec h3{font-size:15px;margin:8px 0 2px}
-  /* RFID card pool: 10 numbered slots per lock */
-  .cardsec{margin-top:14px}
-  .cardsec h2{font-size:16px;margin:0 0 2px}
-  .cardlock{margin-top:10px}
-  .cardlock h3{font-size:13px;margin:0 0 6px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
-  .cardtiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-  @media(max-width:520px){.cardtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .cardtile{background:var(--panel);border:1px solid var(--border);border-radius:11px;
-    padding:9px;color:var(--text);text-align:left;min-height:76px;cursor:pointer;min-width:0}
+  /* RFID card pool: compact, 10 slots = 2 rows of 5, even on phone */
+  .cardsec{margin-top:12px}
+  .cardsec h2{font-size:15px;margin:0 0 2px}
+  .cardlock{margin-top:9px}
+  .cardlockhead{display:flex;align-items:center;gap:6px;margin:0 0 5px}
+  .cardlockhead h3{flex:1;min-width:0;font-size:12px;margin:0;color:var(--muted);
+    letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .cardtiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .cardtile{background:var(--panel);border:1px solid var(--border);border-radius:9px;
+    padding:5px 4px;color:var(--text);text-align:center;min-height:50px;
+    cursor:pointer;min-width:0;overflow:hidden}
   .cardtile:hover,.cardtile:focus-visible{border-color:var(--amber);outline:none}
-  .cardtile .num{font-size:20px;font-weight:900;color:var(--amber2)}
-  .cardtile .st{display:block;font-size:11px;font-weight:800;margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
-  .cardtile .who{display:block;font-size:11px;color:var(--muted);margin-top:2px;
+  .cardtile .num{display:block;font-size:16px;font-weight:900;color:var(--amber2);line-height:1.1}
+  .cardtile .dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:var(--muted);margin-right:3px;vertical-align:1px}
+  .cardtile .st{display:block;font-size:9px;font-weight:800;margin-top:2px;
+    text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .cardtile .who{display:block;font-size:9px;color:var(--muted);margin-top:1px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cardtile.st-active{border-color:var(--ok)} .cardtile.st-active .st{color:var(--ok)}
+  .cardtile.st-active .dot{background:var(--ok)}
   .cardtile.st-assigned{border-color:var(--amber)} .cardtile.st-assigned .st{color:var(--amber2)}
+  .cardtile.st-assigned .dot{background:var(--amber)}
+  .cardtile.st-available .dot{background:var(--ok)}
   .cardtile.st-expired,.cardtile.st-disabled{border-color:var(--bad);opacity:.75}
   .cardtile.st-expired .st,.cardtile.st-disabled .st{color:var(--bad)}
+  .cardtile.st-expired .dot,.cardtile.st-disabled .dot{background:var(--bad)}
   .cardtile.st-unregistered{opacity:.55}
-  .scanrow{display:flex;gap:6px;margin-top:8px}.scanrow .field{flex:1;min-width:0}
-  .scanresult{margin-top:8px;font-size:13px;font-weight:800}
+  .cardtile.st-pending{border-color:var(--amber);animation:cardpulse 1.1s ease-in-out infinite}
+  @keyframes cardpulse{50%{background:rgba(245,169,0,.18)}}
+  .guesttiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  @media(min-width:640px){.guesttiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .guesttile{background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:8px;color:var(--text);text-align:left;min-width:0;overflow:hidden}
+  .guesttile .num{display:block;font-size:14px;font-weight:900;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .guesttile .st{display:block;font-size:10px;font-weight:800;margin-top:2px;
+    text-transform:uppercase;color:var(--amber2)}
+  .guesttile .who{display:block;font-size:10px;color:var(--muted);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .readwait{display:flex;align-items:center;gap:8px;margin-top:7px;padding:9px 10px;
+    border:1px solid var(--amber);border-radius:11px;background:rgba(245,169,0,.10);
+    font-size:13px;font-weight:800}
+  .readwait .minispin{width:16px;height:16px;flex:none;border-radius:50%;
+    border:2px solid var(--border);border-top-color:var(--amber);
+    animation:spin .8s linear infinite}
+  .lastscan{margin-top:6px;font-size:11px;color:var(--muted);font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lastscan.ok{color:var(--ok)} .lastscan.bad{color:var(--bad)}
+  .purposechips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .purposechips button{flex:1;min-width:92px;background:var(--panel2);
+    border:1px solid var(--border);color:var(--muted);border-radius:999px;
+    padding:9px 6px;font-weight:900;font-size:13px;cursor:pointer}
+  .purposechips button.on{border-color:var(--amber);color:var(--amber2);
+    background:rgba(245,169,0,.14)}
+  .scanrow{display:flex;gap:6px;margin-top:7px}.scanrow .field{flex:1;min-width:0}
+  .scanresult{margin-top:6px;font-size:12px;font-weight:800}
   .scanresult.ok{color:var(--ok)} .scanresult.bad{color:var(--bad)}
+  /* Denser lock tiles on phone */
+  @media(max-width:640px){
+    .roomsec .tile{height:158px;padding:8px}
+    .lockswitch{min-height:34px}.lockswitch .lsw-side{padding:6px 2px;font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -2132,15 +2175,33 @@ const canRegisterCards = () => ["admin","client"].includes(roleOf(me));
 const CARD_STATE_LABEL = {unregistered:"Not registered", available:"Available",
   assigned:"Assigned · PIN not confirmed", active:"Active",
   returned:"Returned", disabled:"Disabled / lost", expired:"Expired"};
-function cardTileHtml(l, lockIndex, c){
+const CARD_STATE_SHORT = {unregistered:"Empty", available:"Ready",
+  assigned:"Assigned", active:"Active", returned:"Returned",
+  disabled:"Off", expired:"Expired"};
+let cardReadPoll = null;
+function cardTileHtml(l, lockIndex, c, pendingSlot){
   const st = String(c.state || "unregistered");
-  const who = c.guest_name || (c.expires_at ? "Until " + fmtWhen(c.expires_at) : "");
-  return '<button class="cardtile st-' + esc(st) + '" type="button" data-card-lock="' +
-    lockIndex + '" data-card-slot="' + esc(c.slot) + '" aria-label="Card ' + esc(c.slot) +
-    " for " + esc(lockLabel(l)) + ", " + esc(CARD_STATE_LABEL[st] || st) + '">' +
-    '<span class="num">💳 ' + esc(c.slot) + '</span>' +
-    '<span class="st">' + esc(CARD_STATE_LABEL[st] || st) + '</span>' +
+  const pending = pendingSlot && Number(c.slot) === Number(pendingSlot);
+  const who = c.card_name || (c.purpose && c.purpose !== "guest"
+    ? c.purpose : (c.guest_name || ""));
+  return '<button class="cardtile st-' + esc(st) + (pending ? " st-pending" : "") +
+    '" type="button" data-card-lock="' + lockIndex + '" data-card-slot="' +
+    esc(c.slot) + '" aria-label="Card ' + esc(c.slot) + " for " +
+    esc(lockLabel(l)) + ", " + esc(CARD_STATE_LABEL[st] || st) + '">' +
+    '<span class="num">' + esc(c.slot) + '</span>' +
+    '<span class="st"><span class="dot"></span>' +
+    esc(pending ? "Reading…" : (CARD_STATE_SHORT[st] || st)) + '</span>' +
     (who ? '<span class="who">' + esc(who) + '</span>' : "") + '</button>';
+}
+function lastScanHtml(scan){
+  if(!scan) return "";
+  const ok = ["allowed","registered"].includes(scan.result);
+  const when = scan.ts ? fmtWhen(scan.ts) : "";
+  return '<div class="lastscan ' + (ok ? "ok" : "bad") + '">Reader: ' +
+    esc(scan.result) + (scan.slot ? " · Card " + esc(scan.slot) : "") +
+    (scan.reason ? " · " + esc(scan.reason) : "") +
+    (scan.reader ? " · " + esc(scan.reader) : "") +
+    (when ? " · " + esc(when) : "") + '</div>';
 }
 function renderCards(){
   const el = $("cardBody");
@@ -2152,18 +2213,33 @@ function renderCards(){
   el.innerHTML = '<h2>RFID cards</h2><p class="sub">' +
     (isResident()
       ? "Your card. It works only after your PIN entry is confirmed."
-      : "10 card slots per lock. Card works only after PIN entry is confirmed.") +
-    '</p>' + groups.map(g =>
-      '<div class="cardlock"><h3>' + esc(lockLabel(g.l)) + ' cards</h3>' +
-      '<div class="cardtiles">' +
-      g.cards.map(c => cardTileHtml(g.l, g.i, c)).join("") + '</div>' +
+      : "10 card slots per lock. Add cards first, then guests use them in rotation.") +
+    '</p>' + groups.map(g => {
+      const pending = g.l.card_pending;
+      const registered = g.cards.filter(c => c.registered).length;
+      return '<div class="cardlock"><div class="cardlockhead"><h3>' +
+      esc(lockLabel(g.l)) + ' · ' + registered + '/10 cards</h3>' +
+      (canRegisterCards()
+        ? '<button class="btn" type="button" data-read-next="' + g.i +
+          '">＋ Add cards / Read next card</button>' : "") +
+      '</div><div class="cardtiles">' +
+      g.cards.map(c => cardTileHtml(g.l, g.i, c,
+        pending ? pending.slot : null)).join("") + '</div>' +
+      (pending
+        ? '<div class="readwait" role="status"><span class="minispin"></span>' +
+          '<span>Tap card ' + esc(pending.slot) +
+          ' on reader / phone now…</span>' +
+          '<button class="mini" type="button" data-read-cancel="' + g.i +
+          '">Cancel</button></div>' : "") +
+      lastScanHtml(g.l.card_last_scan || currentProperty.card_last_scan) +
       (canManageCards()
         ? '<div class="scanrow"><input class="field" id="testScan-' + g.i +
           '" placeholder="Test scan: type / paste card ID" autocomplete="off">' +
           '<button class="btn sec" type="button" data-test-scan="' + g.i +
           '">Test scan</button></div><div class="scanresult" id="testScanResult-' +
           g.i + '" role="status"></div>'
-        : "") + '</div>').join("");
+        : "") + '</div>';
+    }).join("");
   el.querySelectorAll("[data-card-lock]").forEach(btn =>
     btn.addEventListener("click", () => {
       const l = locksOf(currentProperty)[Number(btn.dataset.cardLock)];
@@ -2174,6 +2250,146 @@ function renderCards(){
     btn.addEventListener("click", () =>
       testScan(locksOf(currentProperty)[Number(btn.dataset.testScan)],
                Number(btn.dataset.testScan), btn)));
+  el.querySelectorAll("[data-read-next]").forEach(btn =>
+    btn.addEventListener("click", () =>
+      openAddCards(locksOf(currentProperty)[Number(btn.dataset.readNext)])));
+  el.querySelectorAll("[data-read-cancel]").forEach(btn =>
+    btn.addEventListener("click", () =>
+      cancelReadNext(locksOf(currentProperty)[Number(btn.dataset.readCancel)])));
+  /* If a registration is armed (e.g. page reloaded), keep polling. */
+  if(groups.some(g => g.l.card_pending)) startCardReadPoll();
+}
+async function readNextCard(lock, btn, slot, purpose, cardName){
+  if(!lock) return;
+  if(btn) btn.disabled = true;
+  try{
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+      "/cards/" + encodeURIComponent(lock.lock_mac) + "/read-next",
+      {method: "POST", body: {slot: slot || null,
+        purpose: purpose || "guest", card_name: cardName || null}});
+    await refreshProperties();
+    const fresh = locksOf(currentProperty).find(
+      l => String(l.lock_mac) === String(lock.lock_mac));
+    const pending = fresh && fresh.card_pending;
+    toast("Tap card " + (pending ? pending.slot : "") +
+      " on reader / phone now");
+    startCardReadPoll();
+  }catch(e){ toast(e.message); }
+  finally{ if(btn) btn.disabled = false; }
+}
+async function cancelReadNext(lock){
+  stopCardReadPoll();
+  try{
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+      "/cards/" + encodeURIComponent(lock.lock_mac) + "/read-next/cancel",
+      {method: "POST", body: {}});
+  }catch(e){ /* already expired is fine */ }
+  await refreshProperties();
+}
+function stopCardReadPoll(){
+  if(cardReadPoll){ clearInterval(cardReadPoll); cardReadPoll = null; }
+}
+function startCardReadPoll(){
+  if(cardReadPoll || !currentProperty) return;
+  const propertyId = currentProperty.id;
+  let tries = 0;
+  cardReadPoll = setInterval(async () => {
+    tries++;
+    if(!currentProperty || currentProperty.id !== propertyId || tries > 70){
+      stopCardReadPoll(); return;
+    }
+    try{
+      const st = await api("/web/properties/" +
+        encodeURIComponent(propertyId) + "/cards/reader-status",
+        {method: "GET"});
+      if(!st.pending || !st.pending.length){
+        stopCardReadPoll();
+        await refreshProperties();
+        const scan = st.last_scan;
+        if(scan && scan.result === "registered"){
+          toast("✓ Card " + scan.slot + " registered — " +
+            "tap Read next card for the next one");
+        }else if(scan && scan.result === "refused"){
+          toast("⛔ " + (scan.reason || "Card refused"));
+        }else{
+          toast("Card reading timed out — tap Read next card again");
+        }
+      }
+    }catch(e){ /* keep polling until timeout */ }
+  }, 2000);
+}
+
+const CARD_PURPOSES = [["guest","🧳 Guest"],["management","🛠 Management"],
+  ["cleaner","🧹 Cleaner"]];
+function purposeChipsHtml(selected){
+  return '<div class="purposechips" id="cardPurposeChips">' +
+    CARD_PURPOSES.map(([v,label]) =>
+      '<button type="button" data-purpose="' + v + '"' +
+      (v === (selected || "guest") ? ' class="on"' : "") + '>' +
+      label + '</button>').join("") + '</div>';
+}
+function bindPurposeChips(){
+  const wrap = $("cardPurposeChips");
+  if(!wrap) return;
+  wrap.querySelectorAll("[data-purpose]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      wrap.querySelectorAll("[data-purpose]").forEach(b =>
+        b.classList.toggle("on", b === btn));
+    }));
+}
+function chosenPurpose(){
+  const on = document.querySelector("#cardPurposeChips .on");
+  return on ? on.dataset.purpose : "guest";
+}
+function openAddCards(lock){
+  if(!lock) return;
+  cardTarget = {lock, card: null};
+  const cards = cardsOf(lock);
+  const free = cards.filter(c => !c.registered).map(c => c.slot);
+  const next = free.length ? free[0] : null;
+  $("cardTitle").textContent = "Add cards — " + lockLabel(lock);
+  $("cardSub").textContent = next
+    ? "Next free slot: Card " + next + ". Tap the physical card, no code to type."
+    : "All 10 slots registered. Tap a tile to replace a card.";
+  $("cardErr").textContent = "";
+  $("cardBodyModal").innerHTML =
+    '<label>Card type</label>' + purposeChipsHtml("guest") +
+    '<label for="addCardName">Card name (optional)</label>' +
+    '<input class="field" id="addCardName" maxlength="60" ' +
+    'placeholder="e.g. Cleaner, Management, Guest pool">' +
+    '<label for="addCardSlot">Slot</label>' +
+    '<select class="field" id="addCardSlot">' +
+    cards.map(c => '<option value="' + esc(c.slot) + '"' +
+      (c.slot === next ? " selected" : "") + '>Card ' + esc(c.slot) +
+      (c.registered ? " — replace (" +
+        esc(c.card_name || c.purpose || c.state) + ")" : " — empty") +
+      '</option>').join("") + '</select>' +
+    '<div class="actions single"><button class="btn block" type="button" ' +
+    'id="addCardReadBtn">📲 Read next card — tap it now</button></div>' +
+    '<p class="note">Guest cards rotate to guests. Management / Cleaner ' +
+    'cards are fixed-purpose and never given to guests.</p>' +
+    '<label for="addCardManualId">No reader? Type / paste card ID</label>' +
+    '<input class="field" id="addCardManualId" autocomplete="off" ' +
+    'placeholder="Card ID">' +
+    '<button class="menuitem" type="button" id="addCardManualBtn">' +
+    'Register with typed ID</button>';
+  bindPurposeChips();
+  $("addCardReadBtn").addEventListener("click", async e => {
+    closeModal("cardModal");
+    await readNextCard(lock, e.currentTarget,
+      Number($("addCardSlot").value), chosenPurpose(),
+      $("addCardName").value.trim());
+  });
+  $("addCardManualBtn").addEventListener("click", async () => {
+    const slot = Number($("addCardSlot").value);
+    cardTarget = {lock, card: {slot}};
+    await cardAction("register",
+      {card_id: $("addCardManualId").value,
+       purpose: chosenPurpose(),
+       card_name: $("addCardName").value.trim()},
+      "Card " + slot + " registered");
+  });
+  openModal("cardModal");
 }
 function cardApiPath(lock, card, action){
   return "/web/properties/" + encodeURIComponent(currentProperty.id) +
@@ -2196,6 +2412,8 @@ function openCard(lock, card){
   const st = String(card.state || "unregistered");
   $("cardTitle").textContent = "Card " + card.slot + " — " + lockLabel(lock);
   $("cardSub").textContent = (CARD_STATE_LABEL[st] || st) +
+    (card.card_name ? " · " + card.card_name : "") +
+    (card.purpose ? " · " + card.purpose : "") +
     (card.guest_name ? " · " + card.guest_name : "") +
     (card.expires_at ? " · until " + fmtWhen(card.expires_at) : "");
   $("cardErr").textContent = "";
@@ -2205,14 +2423,29 @@ function openCard(lock, card){
       'is confirmed, until checkout. Tell the owner if you lose it.</p>';
   }else if(st === "unregistered"){
     html = canRegisterCards()
-      ? '<label for="cardRegisterId">Physical card ID (scan with phone or type it)</label>' +
-        '<input class="field" id="cardRegisterId" autocomplete="off" placeholder="e.g. 04A3B2C1">' +
+      ? '<label>Card type</label>' + purposeChipsHtml(card.purpose) +
+        '<label for="cardNameInput">Card name (optional)</label>' +
+        '<input class="field" id="cardNameInput" maxlength="60" value="' +
+        esc(card.card_name || "") + '" placeholder="e.g. Cleaner">' +
+        '<div class="actions single"><button class="btn block" type="button" ' +
+        'id="cardReadBtn">📲 Read this card — tap it now</button></div>' +
+        '<label for="cardRegisterId">No reader? Type / paste card ID</label>' +
+        '<input class="field" id="cardRegisterId" autocomplete="off" placeholder="Card ID">' +
         '<p class="note">Only a secure hash is saved, never the card ID itself.</p>' +
-        '<div class="actions single"><button class="btn block" type="button" id="cardRegisterBtn">Register card ' +
-        esc(card.slot) + '</button></div>'
+        '<button class="menuitem" type="button" id="cardRegisterBtn">Register card ' +
+        esc(card.slot) + ' with typed ID</button>'
       : '<p class="note">Not registered yet. Admin or property owner registers physical cards.</p>';
   }else{
-    if(["available","returned","expired"].includes(st) && canManageCards()){
+    if(canRegisterCards() && !["assigned","active"].includes(st)){
+      html += '<label>Card type</label>' + purposeChipsHtml(card.purpose) +
+        '<label for="cardNameInput">Card name</label>' +
+        '<input class="field" id="cardNameInput" maxlength="60" value="' +
+        esc(card.card_name || "") + '" placeholder="e.g. Cleaner">' +
+        '<button class="menuitem" type="button" id="cardPurposeBtn">' +
+        'Save card type / name</button>';
+    }
+    if(["available","returned","expired"].includes(st) && canManageCards() &&
+       (!card.purpose || card.purpose === "guest")){
       const def = new Date(Date.now() + 24*3600*1000);
       const local = new Date(def.getTime() - def.getTimezoneOffset()*60000)
         .toISOString().slice(0,16);
@@ -2234,15 +2467,30 @@ function openCard(lock, card){
     if(st === "disabled" && canManageCards())
       html += '<button class="menuitem" type="button" id="cardEnableBtn">✓ Enable card again</button>';
     if(canRegisterCards() && !["assigned","active"].includes(st))
-      html += '<label for="cardRegisterId">Replace with a different physical card</label>' +
+      html += '<button class="menuitem" type="button" id="cardReadBtn">' +
+        '📲 Replace — read new card by tapping</button>' +
+        '<label for="cardRegisterId">Or type new card ID</label>' +
         '<input class="field" id="cardRegisterId" autocomplete="off" placeholder="New card ID">' +
         '<button class="menuitem" type="button" id="cardRegisterBtn">Register replacement card</button>';
     html += '</div>';
   }
   $("cardBodyModal").innerHTML = html;
   const on = (id, fn) => { const b = $(id); if(b) b.addEventListener("click", fn); };
+  bindPurposeChips();
+  on("cardReadBtn", async e => {
+    const purpose = chosenPurpose();
+    const name = $("cardNameInput") ? $("cardNameInput").value.trim() : "";
+    closeModal("cardModal");
+    await readNextCard(lock, e.currentTarget, card.slot, purpose, name);
+  });
+  on("cardPurposeBtn", () => cardAction("purpose",
+    {purpose: chosenPurpose(),
+     card_name: $("cardNameInput").value.trim()},
+    "Card " + card.slot + " updated"));
   on("cardRegisterBtn", () => cardAction("register",
-    {card_id: $("cardRegisterId").value}, "Card " + card.slot + " registered"));
+    {card_id: $("cardRegisterId").value, purpose: chosenPurpose(),
+     card_name: $("cardNameInput") ? $("cardNameInput").value.trim() : ""},
+    "Card " + card.slot + " registered"));
   on("cardAssignBtn", () => {
     const exp = $("cardExpiry").value;
     cardAction("assign", {guest_name: $("cardGuest").value,
@@ -2298,10 +2546,10 @@ function renderGuests(){
   if(isResident() || !guests.length){ el.innerHTML = ""; return; }
   el.innerHTML = '<h2>Guests</h2><p class="sub">Temporary PIN + dedicated ' +
     'RFID card in rotation. Card works after PIN entry is confirmed.</p>' +
-    '<div class="cardtiles">' + guests.map(g => {
+    '<div class="guesttiles">' + guests.map(g => {
       const lock = locksOf(currentProperty).find(
         l => String(l.lock_mac) === String(g.lock_mac));
-      return '<div class="cardtile st-' + esc(g.state) + '">' +
+      return '<div class="guesttile st-' + esc(g.state) + '">' +
         '<span class="num">🧳 ' + esc(g.name) + '</span>' +
         '<span class="st">' + esc(GUEST_STATE_LABEL[g.state] || g.state) +
         ' · 💳 Card ' + esc(g.card_slot) + '</span>' +
