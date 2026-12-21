@@ -609,6 +609,7 @@
     <div id="lockBody"></div>
     <div class="cardsec" id="guestBody"></div>
     <div class="cardsec" id="cardBody"></div>
+    <div class="cardsec" id="automationBody"></div>
     <div class="activity" id="propertyActivity"></div>
   </section>
 
@@ -623,6 +624,7 @@
       <button class="btn" type="button" id="addGuestLockBtn">＋ Add guest</button>
       <button class="btn sec" type="button" id="addUserBtn">＋ Add user</button>
       <button class="btn sec" type="button" id="renameLockBtn">✎ Rename lock</button>
+      <button class="btn sec hidden" type="button" id="removeLockBtn">Remove from property</button>
       <button class="btn sec" type="button" id="verifyBtn">Verify connection</button>
       <button class="btn sec" type="button" id="refreshBtn">Refresh users</button>
     </div>
@@ -817,6 +819,30 @@
       </div>
       <button class="btn sec block" type="button" id="smtpTestBtn">Send test email to me</button>
     </form>
+    <form id="notifyForm" class="slotpoolsec">
+      <h3>Email notifications</h3>
+      <p class="sub">Choose which emails SREX sends. Door unlock/lock alerts are the switch in the email form above; the rest are here.</p>
+      <div id="notifyChecks"></div>
+      <div class="err" id="notifyErr"></div>
+      <button class="btn block" type="submit">Save notifications</button>
+    </form>
+    <form id="templateForm" class="slotpoolsec">
+      <h3>Email templates</h3>
+      <p class="sub">Wording of the main emails. Placeholders in {braces} are filled in when the email is sent — leave the ones you don't know exactly as they are.</p>
+      <label for="tplKey">Email</label>
+      <select class="field" id="tplKey"></select>
+      <p class="sub" id="tplPlaceholders"></p>
+      <label for="tplSubject">Subject</label>
+      <input class="field" id="tplSubject" maxlength="200">
+      <label for="tplBody">Body</label>
+      <textarea class="field" id="tplBody" rows="12"></textarea>
+      <p class="sub" id="tplState"></p>
+      <div class="err" id="tplErr"></div>
+      <div class="rowbtns">
+        <button class="btn sec block" type="button" id="tplResetBtn">Reset to default</button>
+        <button class="btn block" type="submit">Save template</button>
+      </div>
+    </form>
     <form id="slotPoolForm" class="slotpoolsec">
       <h3>Slot pool</h3>
       <p class="sub">Managed PIN slots per lock, 10–50 (default 20). If Home Assistant reports a slot pool for a lock, that is used instead of this setting.</p>
@@ -827,6 +853,34 @@
       <p class="sub" id="slotPoolState"></p>
       <div class="err" id="slotPoolErr"></div>
       <button class="btn block" type="submit" id="slotPoolSaveBtn">Save slot pool</button>
+    </form>
+  </div>
+</div>
+
+<!-- NEW AUTOMATION MODAL -->
+<div class="overlay hidden" id="automationModal" role="dialog" aria-modal="true" aria-labelledby="automationTitle">
+  <div class="sheet">
+    <h2 id="automationTitle">New automation</h2>
+    <p class="sub">Created in Home Assistant, where it lives and can be edited. This page stores nothing about it. Simple rule: when something changes state, turn a switch or light on or off.</p>
+    <form id="automationForm">
+      <label for="autoName">Name</label>
+      <input class="field" id="autoName" maxlength="80" placeholder="e.g. Hall light on motion" required>
+      <label for="autoTrigger">When this changes…</label>
+      <select class="field" id="autoTrigger"></select>
+      <label for="autoTriggerTo">…to this state (blank = any change)</label>
+      <input class="field" id="autoTriggerTo" maxlength="40" placeholder="e.g. on">
+      <label for="autoTarget">Then this switch / light…</label>
+      <select class="field" id="autoTarget"></select>
+      <label for="autoAction">…is</label>
+      <select class="field" id="autoAction">
+        <option value="turn_on">Turned on</option>
+        <option value="turn_off">Turned off</option>
+      </select>
+      <div class="err" id="autoErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="automationModal">Cancel</button>
+        <button class="btn block" type="submit">Create in Home Assistant</button>
+      </div>
     </form>
   </div>
 </div>
@@ -953,7 +1007,7 @@
       <button class="menuitem" type="button" id="menuHubBtn">📡 Hub info</button>
       <div class="hubinfo hidden" id="hubInfoBox"></div>
       <button class="menuitem hidden" type="button" id="menuRenamePropertyBtn">✎ Rename property</button>
-      <button class="menuitem" type="button" id="menuAutomationBtn" disabled>🤖 Automation<small>Coming later</small></button>
+      <button class="menuitem" type="button" id="menuAutomationBtn">🤖 Automations<small>On the property page — they live in Home Assistant</small></button>
       <button class="menuitem danger" type="button" id="menuLogoutBtn">Log out</button>
       <button class="menuitem" type="button" data-close="menuModal">Close</button>
     </div>
@@ -2104,6 +2158,7 @@ function renderProperty(){
         : 'Ask your admin to link a lock or device from the hub.') + '</div>';
     renderGuests();
     renderCards();
+    renderAutomations();
     loadPropertyActivity();
     return;
   }
@@ -2119,6 +2174,7 @@ function renderProperty(){
   bindPropertyCards();
   renderGuests();
   renderCards();
+  renderAutomations();
   loadPropertyActivity();
 }
 function bindPropertyCards(){
@@ -2632,6 +2688,95 @@ $("addGuestForm").addEventListener("submit", async e => {
 });
 
 /* ---------- Lock -> users ---------- */
+/* ---------- Automations (owned by Home Assistant) ---------- */
+const automationsOf = p => (p && Array.isArray(p.automations)) ? p.automations : [];
+const canToggleAutomations = () => ["admin","client","agent"].includes(roleOf(me));
+const canCreateAutomations = () => ["admin","client"].includes(roleOf(me));
+function renderAutomations(){
+  const el = $("automationBody");
+  if(!el || !currentProperty) return;
+  const list = automationsOf(currentProperty);
+  const canToggle = canToggleAutomations();
+  let html = '<div class="roomhead"><h2>🤖 Automations</h2>' +
+    '<span class="cnt">' + list.length + ' in Home Assistant</span>' +
+    (canCreateAutomations()
+      ? '<button class="mini" type="button" id="newAutomationBtn">＋ New automation</button>'
+      : "") + '</div>' +
+    '<p class="sub">Automations live in Home Assistant — this page only switches them on/off or asks HA to create a simple one. Nothing about them is stored on this server.</p>';
+  html += list.length
+    ? list.map((a, i) => {
+        const on = a.state === "on";
+        return '<div class="devpick"><div class="who"><b>' + esc(a.name || a.entity_id) + '</b>' +
+          '<span>' + (on ? "On" : "Off") +
+          (a.last_triggered ? ' · last ran ' + esc(fmtWhen(a.last_triggered)) : ' · never ran') +
+          '</span></div>' +
+          (canToggle
+            ? '<button class="mini" type="button" data-auto-toggle="' + i + '">' +
+              (on ? "Turn off" : "Turn on") + '</button>'
+            : '<span class="cnt">View only</span>') + '</div>';
+      }).join("")
+    : '<div class="roomempty">No automations reported by the hub yet. Create one here or in Home Assistant.</div>';
+  el.innerHTML = html;
+  const nb = $("newAutomationBtn");
+  if(nb) nb.addEventListener("click", openAutomationModal);
+  el.querySelectorAll("[data-auto-toggle]").forEach(btn =>
+    btn.addEventListener("click", async () => {
+      const a = list[Number(btn.dataset.autoToggle)];
+      if(!a) return;
+      btn.disabled = true;
+      await runCommand(
+        {entity_id: a.entity_id, action: a.state === "on" ? "turn_off" : "turn_on"},
+        (a.state === "on" ? "Turn off " : "Turn on ") + (a.name || a.entity_id),
+        "Sent to the hub, which switches it in Home Assistant.",
+        "/web/properties/" + encodeURIComponent(currentProperty.id) + "/automations/toggle");
+      renderAutomations();
+    }));
+}
+function propertyEntities(domains){
+  const out = [];
+  devicesOf(currentProperty).forEach(d => (d.entities || []).forEach(e => {
+    if(domains.includes(e.domain)) out.push({device: d, entity: e});
+  }));
+  return out;
+}
+function openAutomationModal(){
+  const triggers = propertyEntities(["binary_sensor","sensor","switch","light","lock","climate","cover"]);
+  const targets = propertyEntities(["switch","light"]);
+  $("autoTrigger").innerHTML = triggers.length
+    ? triggers.map((t, i) => '<option value="' + i + '">' +
+        esc((t.entity.name || t.entity.entity_id) + " (" + t.entity.entity_id + ")") + '</option>').join("")
+    : '<option value="">No trigger devices on this property</option>';
+  $("autoTarget").innerHTML = targets.length
+    ? targets.map((t, i) => '<option value="' + i + '">' +
+        esc((t.entity.name || t.entity.entity_id) + " (" + t.entity.entity_id + ")") + '</option>').join("")
+    : '<option value="">No switches or lights on this property</option>';
+  $("autoErr").textContent = "";
+  $("automationForm").dataset.triggers = JSON.stringify(triggers.map(t => t.entity.entity_id));
+  $("automationForm").dataset.targets = JSON.stringify(targets.map(t => t.entity.entity_id));
+  openModal("automationModal");
+}
+$("automationForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const triggers = JSON.parse(e.target.dataset.triggers || "[]");
+  const targets = JSON.parse(e.target.dataset.targets || "[]");
+  const triggerId = triggers[Number($("autoTrigger").value)];
+  const targetId = targets[Number($("autoTarget").value)];
+  if(!triggerId || !targetId){
+    $("autoErr").textContent = "This property needs a trigger device and a switch or light first.";
+    return;
+  }
+  closeModal("automationModal");
+  await runCommand(
+    {name: $("autoName").value.trim(),
+     trigger_entity_id: triggerId,
+     trigger_to: $("autoTriggerTo").value.trim() || null,
+     target_entity_id: targetId,
+     target_action: $("autoAction").value},
+    "Create automation", "The hub creates it in Home Assistant.",
+    "/web/properties/" + encodeURIComponent(currentProperty.id) + "/automations");
+  renderAutomations();
+});
+
 function openLock(index){
   pinUsersOpen = false;
   expiredFolderOpen = false;
@@ -2666,6 +2811,7 @@ function renderLock(){
   $("refreshBtn").classList.toggle("hidden", !manage);
   $("renameLockBtn").classList.toggle("hidden",
     !(["admin","client"].includes(roleOf(me)) && hasCap(l, "rename")));
+  $("removeLockBtn").classList.toggle("hidden", roleOf(me) !== "admin");
   $("lockNote").textContent = isResident()
     ? "View only — your fixed key is set by the owner. Tenants cannot add, change or delete keys, and cannot unlock from here. Ask the owner if you need a new PIN."
     : "";
@@ -3033,6 +3179,25 @@ $("unlockForm").addEventListener("submit", async e => {
   if(ok) toast(lockLabel(target.lock) + (doorAction === "unlock" ? " unlocked" : " locked"));
 });
 
+/* Remove lock from property (Admin): frees it for another property */
+$("removeLockBtn").addEventListener("click", () => {
+  if(!currentLock) return;
+  $("confirmTitle").textContent = "Remove " + lockLabel(currentLock) + " from " +
+    (currentProperty.name || "this property") + "?";
+  $("confirmSub").textContent = "It leaves this property and can then be added to another one. The lock itself and its PIN users are not changed.";
+  $("confirmBtn").textContent = "Remove lock";
+  $("confirmBtn").className = "btn danger block";
+  $("confirmErr").textContent = "";
+  confirmAction = async () => {
+    await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+      "/locks/remove", {method: "POST", body: {lock_mac: currentLock.lock_mac}});
+    await refreshProperties();
+    show("property");
+    renderProperty();
+    toast(lockLabel(currentLock) + " removed from property");
+  };
+  openModal("confirmModal");
+});
 /* Rename lock (Admin/Client) */
 $("renameLockBtn").addEventListener("click", () => {
   $("renameLockName").value = currentLock.lock_name || "";
@@ -3295,9 +3460,16 @@ function fillPropLocks(){
   const hub = hubs.find(h => String(h.hub_id) === $("propHub").value);
   const locks = hub && Array.isArray(hub.locks) ? hub.locks : [];
   $("propLock").innerHTML = locks.length
-    ? locks.map((l, i) => '<option value="' + i + '">' +
-        esc(l.lock_name || l.lock_mac) + ' (' + esc(l.lock_mac) + ')' +
-        (Array.isArray(l.users) ? " · " + activeUsersOf(l).length + " active users" : "") + '</option>').join("")
+    ? locks.map((l, i) => {
+        const taken = l.assigned && l.property_id != null;
+        const owner = taken
+          ? properties.find(p => String(p.id) === String(l.property_id)) : null;
+        return '<option value="' + i + '"' + (taken ? " disabled" : "") + '>' +
+          esc(l.lock_name || l.lock_mac) + ' (' + esc(l.lock_mac) + ')' +
+          (Array.isArray(l.users) ? " · " + activeUsersOf(l).length + " active users" : "") +
+          (taken ? " — already in " + esc(owner ? owner.name : "another property") : "") +
+          '</option>';
+      }).join("")
     : '<option value="">No locks reported by this hub</option>';
   syncPropLockName();
 }
@@ -3409,8 +3581,86 @@ $("settingsBtn").addEventListener("click", async () => {
     const poolCfg = await api("/web/settings/slot-pool");
     slotPoolLocks = Array.isArray(poolCfg.locks) ? poolCfg.locks : [];
     renderSlotPoolSettings();
+    await loadEmailSettings();
   }catch(err){ $("settingsErr").textContent = err.message; }
   openModal("settingsModal");
+});
+/* Settings: email notifications + templates (admin) */
+let emailTemplates = [];
+const NOTIFY_LABELS = {
+  card_alerts: "Wrong / refused RFID card alerts",
+  guest_created: "Guest created — email Admin + property owner",
+  invite_welcome: "Invite / welcome emails to new users",
+  password_reset: "Password reset emails",
+  hub_offline: "Hub went offline alerts"
+};
+async function loadEmailSettings(){
+  try{
+    const data = await api("/web/settings/email");
+    const box = $("notifyChecks");
+    box.innerHTML = Object.keys(NOTIFY_LABELS).map(k =>
+      '<label class="check" for="notify_' + k + '"><input type="checkbox" id="notify_' +
+      k + '"' + (data.notifications && data.notifications[k] !== false ? " checked" : "") +
+      '> <span>' + esc(NOTIFY_LABELS[k]) + '</span></label>').join("");
+    emailTemplates = Array.isArray(data.templates) ? data.templates : [];
+    $("tplKey").innerHTML = emailTemplates.map((t, i) =>
+      '<option value="' + i + '">' + esc(t.label) + (t.custom ? " (edited)" : "") + '</option>').join("");
+    fillTemplateForm();
+  }catch(err){ $("notifyErr").textContent = err.message; }
+}
+function fillTemplateForm(){
+  const t = emailTemplates[Number($("tplKey").value || 0)];
+  if(!t) return;
+  $("tplSubject").value = t.subject || "";
+  $("tplBody").value = t.body || "";
+  $("tplPlaceholders").textContent = "Placeholders: " +
+    (t.placeholders || []).map(p => "{" + p + "}").join(" ");
+  $("tplState").textContent = t.custom
+    ? "Edited version — this is what gets sent."
+    : "Default wording — save to use your own version.";
+  $("tplErr").textContent = "";
+}
+$("tplKey").addEventListener("change", fillTemplateForm);
+$("notifyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("notifyErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    const notifications = {};
+    Object.keys(NOTIFY_LABELS).forEach(k => {
+      const el = $("notify_" + k);
+      if(el) notifications[k] = el.checked;
+    });
+    await api("/web/settings/email/notifications",
+      {method: "POST", body: {notifications}});
+    toast("Notifications saved");
+  }catch(err){ $("notifyErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+$("templateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = emailTemplates[Number($("tplKey").value || 0)];
+  if(!t) return;
+  $("tplErr").textContent = "";
+  setBusy(e.target, true);
+  try{
+    await api("/web/settings/email/template", {method: "POST", body: {
+      key: t.key, subject: $("tplSubject").value, body: $("tplBody").value}});
+    toast("Template saved");
+    await loadEmailSettings();
+  }catch(err){ $("tplErr").textContent = err.message; }
+  setBusy(e.target, false);
+});
+$("tplResetBtn").addEventListener("click", async () => {
+  const t = emailTemplates[Number($("tplKey").value || 0)];
+  if(!t) return;
+  $("tplErr").textContent = "";
+  try{
+    await api("/web/settings/email/template/reset",
+      {method: "POST", body: {key: t.key}});
+    toast("Template back to default");
+    await loadEmailSettings();
+  }catch(err){ $("tplErr").textContent = err.message; }
 });
 $("settingsForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -3484,6 +3734,17 @@ function openMenu(){
 }
 $("gearBtn").addEventListener("click", openMenu);
 $("menuEmailBtn").addEventListener("click", () => { closeModal("menuModal"); $("settingsBtn").click(); });
+$("menuAutomationBtn").addEventListener("click", () => {
+  closeModal("menuModal");
+  if(currentProperty){
+    show("property");
+    renderProperty();
+    const el = $("automationBody");
+    if(el) el.scrollIntoView({behavior: "smooth", block: "start"});
+  }else{
+    toast("Open a property first — its automations are on its page.");
+  }
+});
 $("menuPasswordBtn").addEventListener("click", () => { closeModal("menuModal"); $("passwordBtn").click(); });
 $("menuPeopleBtn").addEventListener("click", () => { closeModal("menuModal"); openPeople(); });
 $("menuLogoutBtn").addEventListener("click", () => { closeModal("menuModal"); $("logoutBtn").click(); });
@@ -3584,7 +3845,23 @@ function renderAddDeviceList(){
   $("addDeviceRoom").innerHTML = roomOptions(keepRoom || null);
   $("addDeviceSub").textContent = "Add to " + (currentProperty.name || "this property") +
     " — devices the hub reports that are not on a property yet.";
-  $("addDeviceList").innerHTML = unassignedDevices.length
+  /* A device can only be on ONE property: devices already assigned
+     (here or elsewhere) are listed greyed out, never addable twice. */
+  const hubEntry = hubs.find(h => String(h.hub_id) === String(currentProperty.hub_id));
+  const takenDevices = (hubEntry && Array.isArray(hubEntry.devices) ? hubEntry.devices : [])
+    .filter(d => d.assigned);
+  const takenHtml = takenDevices.map(d => {
+    const meta = [d.protocol_label || d.protocol, d.manufacturer, d.model, d.area]
+      .filter(Boolean).join(" · ");
+    const mine = String(d.property_id) === String(currentProperty.id);
+    const owner = mine ? null
+      : properties.find(p => String(p.id) === String(d.property_id));
+    return '<div class="devpick"><div class="who"><b>' + esc(deviceLabel(d)) + '</b>' +
+      (meta ? '<span>' + esc(meta) + '</span>' : "") + '</div>' +
+      '<span class="cnt">' + (mine ? "On this property"
+        : "Already in " + esc(owner ? owner.name : "another property")) + '</span></div>';
+  }).join("");
+  $("addDeviceList").innerHTML = (unassignedDevices.length
     ? unassignedDevices.map((d, i) => {
         const meta = [d.protocol_label || d.protocol, d.manufacturer, d.model, d.area]
           .filter(Boolean).join(" · ");
@@ -3593,7 +3870,8 @@ function renderAddDeviceList(){
           '<span class="dot' + (d.online === false ? " warn" : "") + '"></span>' +
           '<button class="mini" type="button" data-add-device="' + i + '">＋ Add</button></div>';
       }).join("")
-    : '<div class="empty">No unassigned devices.<br>Everything the hub reports is already on a property.</div>';
+    : '<div class="empty">No unassigned devices.<br>Everything the hub reports is already on a property.</div>')
+    + takenHtml;
   $("addDeviceList").querySelectorAll("[data-add-device]").forEach(el =>
     el.addEventListener("click", async () => {
       const d = unassignedDevices[Number(el.dataset.addDevice)];
@@ -3610,7 +3888,11 @@ function renderAddDeviceList(){
 }
 $("addDeviceBtn").addEventListener("click", async () => {
   $("addDeviceErr").textContent = "";
-  try{ await refreshProperties(); }catch(e){ /* use cached list */ }
+  try{
+    await refreshProperties();
+    const hubData = await api("/web/hubs");
+    hubs = Array.isArray(hubData.hubs) ? hubData.hubs : hubs;
+  }catch(e){ /* use cached list */ }
   renderAddDeviceList();
   openModal("addDeviceModal");
 });
