@@ -560,9 +560,11 @@
     <div class="toolbar">
       <button class="btn sec hidden" type="button" id="addRoomBtn">＋ Add room</button>
       <button class="btn sec hidden" type="button" id="addDeviceBtn">＋ Add device</button>
+      <button class="btn hidden" type="button" id="addGuestBtn">＋ Add guest</button>
       <button class="btn sec" type="button" id="refreshPropertyBtn">Refresh</button>
     </div>
     <div id="lockBody"></div>
+    <div class="cardsec" id="guestBody"></div>
     <div class="cardsec" id="cardBody"></div>
     <div class="activity" id="propertyActivity"></div>
   </section>
@@ -575,7 +577,8 @@
     <p class="sub" id="lockSub"></p>
     <div class="toolbar">
       <div class="lockswitchwrap hidden" id="lockSwitchWrap"></div>
-      <button class="btn" type="button" id="addUserBtn">＋ Add user</button>
+      <button class="btn" type="button" id="addGuestLockBtn">＋ Add guest</button>
+      <button class="btn sec" type="button" id="addUserBtn">＋ Add user</button>
       <button class="btn sec" type="button" id="renameLockBtn">✎ Rename lock</button>
       <button class="btn sec" type="button" id="verifyBtn">Verify connection</button>
       <button class="btn sec" type="button" id="refreshBtn">Refresh users</button>
@@ -639,6 +642,38 @@
       <div class="actions">
         <button class="btn sec block" type="button" data-close="addUserModal">Cancel</button>
         <button class="btn block" type="submit">Add to lock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADD GUEST MODAL: temporary PIN + rotating RFID card -->
+<div class="overlay hidden" id="addGuestModal" role="dialog" aria-modal="true" aria-labelledby="addGuestTitle">
+  <div class="sheet">
+    <h2 id="addGuestTitle">Add guest</h2>
+    <p class="sub" id="addGuestSub">Temporary PIN + next RFID card in rotation. Guest has no website login.</p>
+    <form id="addGuestForm">
+      <label for="guestLock">Lock</label>
+      <select class="field" id="guestLock"></select>
+      <label for="guestName">Guest name</label>
+      <input class="field" id="guestName" placeholder="e.g. Guest — Room 3" required maxlength="40">
+      <label for="guestPin">Temporary PIN (4–9 digits)</label>
+      <div class="pinrow">
+        <input class="field" id="guestPin" type="password" inputmode="numeric" pattern="[0-9]{4,9}" maxlength="9" placeholder="••••••" required>
+        <button class="show" type="button" id="guestPinToggle">Show</button>
+      </div>
+      <div class="dates">
+        <div><label for="guestCheckin">Check-in</label><input class="field" id="guestCheckin" type="datetime-local" required></div>
+        <div><label for="guestCheckout">Checkout</label><input class="field" id="guestCheckout" type="datetime-local" required></div>
+      </div>
+      <label for="guestEmail">Email (optional)</label>
+      <input class="field" id="guestEmail" type="email" placeholder="guest@example.com" autocomplete="off">
+      <label class="checkrow" for="guestIncludePin"><input type="checkbox" id="guestIncludePin"> Include PIN in email</label>
+      <p class="note">System picks the longest-resting registered card for this lock. No resting card = nothing is created.</p>
+      <div class="err" id="addGuestErr"></div>
+      <div class="actions">
+        <button class="btn sec block" type="button" data-close="addGuestModal">Cancel</button>
+        <button class="btn block" type="submit">Add guest + card</button>
       </div>
     </form>
   </div>
@@ -1008,7 +1043,8 @@ let doorTarget = null;       /* {property, lock} for the lock switch */
 let roomTarget = null;        /* room being renamed, null = adding */
 let renameDeviceTarget = null;
 let currentDeviceId = null;   /* device open in the detail sheet */
-let cardTarget = null;        /* {lock, card} open in card modal */
+let cardTarget = null;
+let lastCommandCreated = null;        /* {lock, card} open in card modal */
 let resetToken = "";
 
 const $ = id => document.getElementById(id);
@@ -2012,6 +2048,7 @@ function renderProperty(){
   $("propertySub").textContent = (p.client_name ? p.client_name + " · " : "") +
     (hubOnline(p) ? "Hub online. " : "Hub offline — shown from last sync. ") +
     (isResident() ? "Tap your lock to view it." : "Tap a lock to manage its users.");
+  $("addGuestBtn").classList.toggle("hidden", !canManageCards());
   $("addRoomBtn").classList.toggle("hidden", !canEditRooms());
   $("addDeviceBtn").classList.toggle("hidden", roleOf(me) !== "admin");
   const locks = locksOf(p).map((l, i) => ({l, i}));
@@ -2022,6 +2059,7 @@ function renderProperty(){
       (roleOf(me) === "admin"
         ? 'Tap <b>Add device</b> to assign one from the hub, or link a lock first.'
         : 'Ask your admin to link a lock or device from the hub.') + '</div>';
+    renderGuests();
     renderCards();
     loadPropertyActivity();
     return;
@@ -2036,6 +2074,7 @@ function renderProperty(){
     html += roomSectionHtml(null, unLocks, unDevices);
   $("lockBody").innerHTML = html;
   bindPropertyCards();
+  renderGuests();
   renderCards();
   loadPropertyActivity();
 }
@@ -2246,6 +2285,104 @@ async function testScan(lock, lockIndex, btn){
   }finally{ btn.disabled = false; }
 }
 
+
+/* ---------- Guests: temporary PIN + rotating RFID card ---------- */
+const guestsOf = p => (p && Array.isArray(p.guests)) ? p.guests : [];
+const GUEST_STATE_LABEL = {pending_pin:"PIN pending", upcoming:"Upcoming",
+  active:"Active", expired:"Expired", returned:"Card returned",
+  failed:"PIN failed — card released"};
+function renderGuests(){
+  const el = $("guestBody");
+  if(!el || !currentProperty) return;
+  const guests = guestsOf(currentProperty);
+  if(isResident() || !guests.length){ el.innerHTML = ""; return; }
+  el.innerHTML = '<h2>Guests</h2><p class="sub">Temporary PIN + dedicated ' +
+    'RFID card in rotation. Card works after PIN entry is confirmed.</p>' +
+    '<div class="cardtiles">' + guests.map(g => {
+      const lock = locksOf(currentProperty).find(
+        l => String(l.lock_mac) === String(g.lock_mac));
+      return '<div class="cardtile st-' + esc(g.state) + '">' +
+        '<span class="num">🧳 ' + esc(g.name) + '</span>' +
+        '<span class="st">' + esc(GUEST_STATE_LABEL[g.state] || g.state) +
+        ' · 💳 Card ' + esc(g.card_slot) + '</span>' +
+        '<span class="who">' + esc(lock ? lockLabel(lock) : "Lock") +
+        ' · ' + fmtWhen(g.checkin_at) + ' → ' + fmtWhen(g.checkout_at) +
+        '</span>' +
+        (canManageCards() && ["upcoming","active","expired"].includes(g.state)
+          ? '<button class="mini" type="button" data-guest-return="' +
+            esc(g.id) + '">↩ Card returned</button>' : "") +
+        '</div>';
+    }).join("") + '</div>';
+  el.querySelectorAll("[data-guest-return]").forEach(btn =>
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try{
+        await api("/web/properties/" + encodeURIComponent(currentProperty.id) +
+          "/guests/" + encodeURIComponent(btn.dataset.guestReturn) + "/return",
+          {method: "POST", body: {}});
+        await refreshProperties();
+        toast("Card returned — back in rotation");
+      }catch(e){ toast(e.message); btn.disabled = false; }
+    }));
+}
+function openAddGuest(lock){
+  const locks = locksOf(currentProperty).filter(l => hasCap(l, "pin_users"));
+  if(!locks.length){ toast("No lock here supports guest PINs."); return; }
+  $("guestLock").innerHTML = locks.map(l =>
+    '<option value="' + esc(l.lock_mac) + '">' + esc(lockLabel(l)) +
+    '</option>').join("");
+  if(lock) $("guestLock").value = lock.lock_mac;
+  const fmt = d => new Date(d.getTime() - d.getTimezoneOffset()*60000)
+    .toISOString().slice(0,16);
+  $("guestCheckin").value = fmt(new Date());
+  $("guestCheckout").value = fmt(new Date(Date.now() + 24*3600*1000));
+  $("addGuestErr").textContent = "";
+  openModal("addGuestModal");
+  $("guestName").focus();
+}
+$("addGuestBtn").addEventListener("click", () => openAddGuest(null));
+$("addGuestLockBtn").addEventListener("click", () => openAddGuest(currentLock));
+$("guestPinToggle").addEventListener("click", () => {
+  const pin = $("guestPin"), showPin = pin.type === "password";
+  pin.type = showPin ? "text" : "password";
+  $("guestPinToggle").textContent = showPin ? "Hide" : "Show";
+});
+$("addGuestForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("guestName").value.trim(), pin = $("guestPin").value.trim();
+  const email = $("guestEmail").value.trim();
+  const includePin = $("guestIncludePin").checked;
+  if(!/^\d{4,9}$/.test(pin)){ $("addGuestErr").textContent = "PIN must be 4–9 digits."; return; }
+  if(!$("guestCheckin").value || !$("guestCheckout").value){
+    $("addGuestErr").textContent = "Choose check-in and checkout."; return; }
+  const checkin = new Date($("guestCheckin").value);
+  const checkout = new Date($("guestCheckout").value);
+  if(checkout <= checkin){
+    $("addGuestErr").textContent = "Checkout must be after check-in."; return; }
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    $("addGuestErr").textContent = "That email address does not look right."; return; }
+  if(includePin && !email){
+    $("addGuestErr").textContent = "Add the guest email, or untick Include PIN in email."; return; }
+  $("addGuestErr").textContent = "";
+  closeModal("addGuestModal");
+  lastEmailStatus = null; lastCommandCreated = null;
+  const ok = await runCommand(
+    {lock_mac: $("guestLock").value, name, pin,
+     checkin_at: Math.floor(checkin.getTime()/1000),
+     checkout_at: Math.floor(checkout.getTime()/1000),
+     email: email || null, include_pin: includePin},
+    "Adding guest " + name,
+    (currentProperty.name || "") + " · temporary PIN + rotating card",
+    "/web/properties/" + encodeURIComponent(currentProperty.id) + "/guests");
+  if(ok){
+    const slot = lastCommandCreated && lastCommandCreated.card_slot;
+    e.target.reset();
+    $("guestPin").type = "password"; $("guestPinToggle").textContent = "Show";
+    toast(name + " added · give them Card " + slot +
+      (email && lastEmailStatus === "sent" ? " · email sent" : ""));
+  }
+});
+
 /* ---------- Lock -> users ---------- */
 function openLock(index){
   pinUsersOpen = false;
@@ -2275,6 +2412,7 @@ function renderLock(){
     : "";
   $("lockSwitchWrap").classList.toggle("hidden", !switchHtml);
   bindLockSwitches($("lockSwitchWrap"), p);
+  $("addGuestLockBtn").classList.toggle("hidden", !(manage && hasCap(l, "pin_users")));
   $("addUserBtn").classList.toggle("hidden", !(manage && hasCap(l, "pin_users")));
   $("verifyBtn").classList.toggle("hidden", !manage);
   $("refreshBtn").classList.toggle("hidden", !manage);
@@ -2407,7 +2545,7 @@ function setCommandState(state, title, detail){
   btn.textContent = spinning ? "Please wait…" : "Close";
 }
 /* POSTs a command and polls every 2s for up to 60s. Returns true when done. */
-async function runCommand(payload, title, sub){
+async function runCommand(payload, title, sub, endpoint){
   $("commandTitle").textContent = title;
   $("commandSub").textContent = sub || "";
   $("commandModal").dataset.locked = "1";
@@ -2416,7 +2554,8 @@ async function runCommand(payload, title, sub){
   openModal("commandModal");
   let outcome = "failed";
   try{
-    const created = await api("/web/locks/command", {method: "POST", body: payload});
+    const created = await api(endpoint || "/web/locks/command", {method: "POST", body: payload});
+    lastCommandCreated = created;
     lastEmailStatus = created.email_status || null;
     const id = created.command_id != null ? created.command_id : created.id;
     let status = String(created.status || "pending").toLowerCase();
