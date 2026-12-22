@@ -480,7 +480,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.1</span></div>
+    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.2</span></div>
     <div class="spacer"></div>
     <span class="chip hidden" id="userChip"></span>
     <button class="ghost gearbtn hidden" id="gearBtn" type="button" aria-label="Settings menu" title="Settings">⚙</button>
@@ -687,7 +687,7 @@
   </section>
 </main>
 
-<footer><b>SREX Remote Manager v0.4.1</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
+<footer><b>SREX Remote Manager v0.4.2</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
 
 <!-- ADD USER MODAL -->
 <div class="overlay hidden" id="addUserModal" role="dialog" aria-modal="true" aria-labelledby="addUserTitle">
@@ -1988,6 +1988,7 @@ function deviceIcon(d){
   const ents = entitiesOf(d);
   const name = deviceLabel(d).toLowerCase();
   if(ents.some(e => e.domain === "lock")) return "🔐";
+  if(ents.some(e => e.domain === "camera")) return "📷";
   if(/leak|water|flood/.test(name)) return "💧";
   if(/smoke|fire/.test(name)) return "🔥";
   if(/pir|motion|presence|occupancy/.test(name)) return "👁";
@@ -2012,6 +2013,7 @@ function primaryEntity(d){
     e.state != null && e.state !== "" && e.state !== "unavailable" &&
     e.device_class !== "battery");
   return ents.find(e => ["lock","switch","light","climate","cover"].includes(e.domain))
+      || ents.find(e => e.domain === "camera")
       || ents.find(e => e.domain === "binary_sensor")
       || ents[0] || null;
 }
