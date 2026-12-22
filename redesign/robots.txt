@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://srexsolutions.com/sitemap.xml

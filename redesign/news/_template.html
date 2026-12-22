@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- SREX NEWS ARTICLE TEMPLATE
+  To publish a new article:
+  1. Copy this file to news/<slug>.html (short, lowercase, hyphens, keyword-rich).
+  2. Replace every {{PLACEHOLDER}}.
+  3. Add a card for it at the TOP of news/index.html (see NEWS-INDEX-ENTRY comment there).
+  4. Add a <url> entry for it in sitemap.xml.
+  5. Upload the article + updated news/index.html + sitemap.xml, and push to GitHub.
+  See README-NEWS.md for the full routine. -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} | SREX Solutions News</title>
+<meta name="description" content="{{META_DESCRIPTION_150_160_CHARS}}">
+<link rel="canonical" href="https://srexsolutions.com/news/{{SLUG}}.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SREX Solutions">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{META_DESCRIPTION_150_160_CHARS}}">
+<meta property="og:url" content="https://srexsolutions.com/news/{{SLUG}}.html">
+<meta property="og:image" content="https://srexsolutions.com/assets/{{IMAGE}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"{{TITLE}}","description":"{{META_DESCRIPTION_150_160_CHARS}}","image":"https://srexsolutions.com/assets/{{IMAGE}}","datePublished":"{{YYYY-MM-DD}}","dateModified":"{{YYYY-MM-DD}}","author":{"@type":"Organization","name":"SREX Solutions","url":"https://srexsolutions.com/"},"publisher":{"@type":"Organization","name":"SREX Solutions","logo":{"@type":"ImageObject","url":"https://srexsolutions.com/assets/srex-solutions-logo.png"}},"mainEntityOfPage":"https://srexsolutions.com/news/{{SLUG}}.html"}
+</script>
+<style>
+:root{--bg:#070708;--panel:#131418;--line:#26272e;--text:#f4f4f4;--muted:#aeb1ba;--amber:#f5a900;--amber2:#ffbf32;--radius:22px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;line-height:1.7}
+a{color:var(--amber2)}.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header.site{position:sticky;top:0;z-index:50;background:rgba(7,7,8,.92);border-bottom:2px solid var(--amber)}
+.nav{max-width:1160px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.nav img{height:42px;width:auto}.nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.nav .links a{color:var(--text);text-decoration:none;font-weight:600;font-size:15px}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--amber),var(--amber2));color:#111;font-weight:800;text-decoration:none;padding:10px 20px;border-radius:999px}
+.strapline{font-family:Rajdhani,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--amber2);font-weight:700;font-size:14px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}h2{font-size:26px;margin:34px 0 10px}
+p,li{color:#e8e9ec}.meta{color:var(--muted);font-size:14px}
+.hero-img{width:100%;border-radius:var(--radius);border:1px solid var(--line);margin:22px 0}
+.cta{background:linear-gradient(135deg,#191407,#0d0d0f);border:1px solid var(--line);border-radius:var(--radius);padding:26px;margin:36px 0}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);margin-top:50px}
+</style>
+</head>
+<body>
+<header class="site"><div class="nav">
+  <a href="../"><img src="../assets/srex-solutions-logo.webp" alt="SREX Solutions logo"></a>
+  <nav class="links"><a href="../#solutions">Solutions</a><a href="../#products">Products</a><a href="../#services">Services</a><a href="./">News</a><a href="../#contact">Contact</a><a class="btn" href="https://srexsolutions.com/remotemanager/">Login</a></nav>
+</div></header>
+<main class="wrap">
+  <p style="margin-top:30px"><a href="./">← All news</a></p>
+  <div class="strapline">{{CATEGORY}} · {{TOPIC}}</div>
+  <h1>{{TITLE}}</h1>
+  <p class="meta">Published {{DATE_LONG}} · SREX Solutions · London</p>
+  <img class="hero-img" src="../assets/{{IMAGE}}" alt="{{IMAGE_ALT}}">
+  <p>{{INTRO_PARAGRAPH — answer the reader's question in the first two sentences.}}</p>
+  <h2>{{SECTION_HEADING_WITH_KEYWORDS}}</h2>
+  <p>{{BODY}}</p>
+  <h2>{{SECTION_HEADING_2}}</h2>
+  <p>{{BODY}}</p>
+  <div class="cta"><h2 style="margin-top:0">{{CTA_HEADING}}</h2><p>{{CTA_TEXT}}</p><p><a class="btn" href="../#contact">Talk to SREX →</a> <a href="../#products">See the lock range</a></p></div>
+</main>
+<footer><div class="wrap"><p>© 2026 SREX Solutions · <a href="../">Home</a> · <a href="./">News</a> · <a href="https://srexsolutions.com/remotemanager/">Customer Login</a></p></div></footer>
+</body>
+</html>
