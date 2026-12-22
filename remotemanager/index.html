@@ -305,6 +305,8 @@
   .devstate{margin:auto 0 0;color:var(--muted);font-size:12px;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .devstate b{color:var(--amber2)}
+  .camprev{width:100%;border-radius:12px;margin-top:8px;display:block;
+    border:1px solid var(--line);background:#000}
   .tiletoggle{margin-top:7px;width:100%;min-height:34px;display:flex;align-items:center;
     justify-content:center;gap:7px;background:var(--panel2);border:1px solid var(--border);
     color:var(--text);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:900;
@@ -480,7 +482,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.2</span></div>
+    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.3</span></div>
     <div class="spacer"></div>
     <span class="chip hidden" id="userChip"></span>
     <button class="ghost gearbtn hidden" id="gearBtn" type="button" aria-label="Settings menu" title="Settings">⚙</button>
@@ -687,7 +689,7 @@
   </section>
 </main>
 
-<footer><b>SREX Remote Manager v0.4.2</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
+<footer><b>SREX Remote Manager v0.4.3</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
 
 <!-- ADD USER MODAL -->
 <div class="overlay hidden" id="addUserModal" role="dialog" aria-modal="true" aria-labelledby="addUserTitle">
@@ -900,6 +902,7 @@
       <select class="field" id="autoTrigger"></select>
       <label for="autoTriggerTo">…to this state (blank = any change)</label>
       <input class="field" id="autoTriggerTo" maxlength="40" placeholder="e.g. on">
+      <select class="field hidden" id="autoTriggerToSelect"></select>
       <label for="autoTarget">Then this switch / light…</label>
       <select class="field" id="autoTarget"></select>
       <label for="autoAction">…is</label>
@@ -1989,6 +1992,8 @@ function deviceIcon(d){
   const name = deviceLabel(d).toLowerCase();
   if(ents.some(e => e.domain === "lock")) return "🔐";
   if(ents.some(e => e.domain === "camera")) return "📷";
+  if(ents.some(e => e.domain === "binary_sensor" &&
+     ["door","window","opening","garage_door"].includes(e.device_class || ""))) return "🚪";
   if(/leak|water|flood/.test(name)) return "💧";
   if(/smoke|fire/.test(name)) return "🔥";
   if(/pir|motion|presence|occupancy/.test(name)) return "👁";
@@ -2004,8 +2009,32 @@ function deviceIcon(d){
   if(/boiler|heat/.test(name)) return "🔥";
   return "📟";
 }
+const BINARY_STATE_LABELS = {
+  door: ["Open", "Closed"], window: ["Open", "Closed"],
+  opening: ["Open", "Closed"], garage_door: ["Open", "Closed"],
+  motion: ["Detected", "Clear"], occupancy: ["Detected", "Clear"],
+  presence: ["Detected", "Clear"], vibration: ["Detected", "Clear"],
+  smoke: ["Detected", "Clear"], gas: ["Detected", "Clear"],
+  carbon_monoxide: ["Detected", "Clear"], sound: ["Detected", "Clear"],
+  moisture: ["Wet", "Dry"],
+  battery: ["Low", "OK"], problem: ["Problem", "OK"],
+  safety: ["Problem", "OK"], tamper: ["Tampered", "Clear"],
+  lock: ["Unlocked", "Locked"], plug: ["On", "Off"],
+  connectivity: ["Connected", "Disconnected"],
+  running: ["Running", "Stopped"], light: ["Light", "Dark"]
+};
+function binaryStateLabel(e){
+  if(!e || e.domain !== "binary_sensor") return null;
+  const st = String(e.state || "").toLowerCase();
+  if(st !== "on" && st !== "off") return null;
+  const pair = BINARY_STATE_LABELS[e.device_class || ""];
+  if(!pair) return st === "on" ? "On" : "Off";
+  return st === "on" ? pair[0] : pair[1];
+}
 function entityStateText(e){
   if(!e || e.state == null || e.state === "") return "";
+  const label = binaryStateLabel(e);
+  if(label) return label;
   return cap(String(e.state)) + (e.unit ? " " + e.unit : "");
 }
 function primaryEntity(d){
@@ -2016,6 +2045,14 @@ function primaryEntity(d){
       || ents.find(e => e.domain === "camera")
       || ents.find(e => e.domain === "binary_sensor")
       || ents[0] || null;
+}
+function cameraEntity(d){
+  return entitiesOf(d).find(e => e.domain === "camera") || null;
+}
+function snapshotUrl(d){
+  return API_BASE + "/web/properties/" + encodeURIComponent(currentProperty.id) +
+    "/devices/" + encodeURIComponent(d.device_id) +
+    "/snapshot?t=" + (d.snapshot_at || 0);
 }
 const CONTROL_DOMAINS = ["switch","light","cover","climate"];
 function controllableEntities(d){
@@ -2040,6 +2077,11 @@ function deviceCardHtml(d, i){
   const primary = primaryEntity(d);
   const state = primary ? entityStateText(primary) : (online ? "Online" : "Offline");
   const line = [state, batt != null ? "🔋 " + batt + "%" : ""].filter(Boolean).join(" · ");
+  const cam = cameraEntity(d);
+  const thumb = cam && d.snapshot_at
+    ? '<img class="camprev" alt="Camera preview" loading="lazy" src="' +
+      snapshotUrl(d) + '">'
+    : "";
   const controls = controllableEntities(d);
   const ctl = controls[0] || null;
   const ctlOff = ctl && (!online || ["unavailable","unknown",""].includes(String(ctl.state || "").toLowerCase()));
@@ -2059,7 +2101,7 @@ function deviceCardHtml(d, i){
     '<h2 class="devname">' + esc(deviceLabel(d)) + '</h2>' +
     '<div class="devmeta"><span class="pill">' +
       esc(d.protocol_label || d.protocol || "Device") + '</span></div>' +
-    '<p class="devstate"><b>' + esc(line) + '</b></p>' + tileBtn + '</div>';
+    '<p class="devstate"><b>' + esc(line) + '</b></p>' + thumb + tileBtn + '</div>';
 }
 function roomNameOf(d){
   const room = roomsOf(currentProperty).find(r =>
@@ -2082,6 +2124,18 @@ function renderDeviceDetail(d){
      (CONTROL_DOMAINS.includes(a.domain) ? 1 : 0)));
   const toggles = canControlDevices()
     ? ents.filter(e => CONTROL_DOMAINS.includes(e.domain)) : [];
+  const cam = cameraEntity(d);
+  const camHtml = cam
+    ? '<div class="devsec"><h3>Camera preview</h3>' +
+      (d.snapshot_at
+        ? '<img class="camprev" alt="Camera preview" src="' + snapshotUrl(d) + '">' +
+          '<p class="sub">Preview ' + esc(fmtWhen(d.snapshot_at)) +
+          ' · still photo only, no live video</p>'
+        : '<p class="sub">No preview yet — tap Refresh preview to grab a still photo.</p>') +
+      '<div class="cardfoot"><button class="btn sec" type="button" ' +
+      'id="deviceSnapshotBtn">📷 Refresh preview</button></div>' +
+      '<div class="err" id="deviceSnapshotErr"></div></div>'
+    : "";
   const detail = (label, value, small) =>
     '<div class="detail"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' +
     (small ? '<small>' + esc(small) + '</small>' : "") + '</div>';
@@ -2103,6 +2157,7 @@ function renderDeviceDetail(d){
       (d.area ? detail("Hub area", d.area) : "") +
       detail("Entities", String(ents.length)) +
     '</div>' +
+    camHtml +
     (toggles.length
       ? '<div class="devsec"><h3>Control</h3><div class="cardfoot">' + toggles.map(e =>
           '<button class="togglebtn' + (controlIsOn(e) ? " on" : "") +
@@ -2153,6 +2208,44 @@ function renderDeviceDetail(d){
   const removeBtn = $("deviceDetailRemove");
   if(removeBtn) removeBtn.addEventListener("click", () => {
     closeModal("deviceDetailModal"); askRemoveDevice(d);
+  });
+  const snapBtn = $("deviceSnapshotBtn");
+  if(snapBtn) snapBtn.addEventListener("click", async () => {
+    const errEl = $("deviceSnapshotErr");
+    snapBtn.disabled = true;
+    snapBtn.textContent = "📷 Asking the camera…";
+    if(errEl) errEl.textContent = "";
+    try{
+      const created = await api(
+        "/web/properties/" + encodeURIComponent(currentProperty.id) +
+        "/devices/" + encodeURIComponent(d.device_id) + "/snapshot",
+        {method: "POST", body: {}});
+      const id = created.command_id;
+      let status = String(created.status || "queued").toLowerCase();
+      const started = Date.now();
+      while(!["done","failed","rejected","expired"].includes(status)){
+        if(Date.now() - started > 60000){ status = "timeout"; break; }
+        await sleep(2000);
+        const polled = await api("/web/commands/" + encodeURIComponent(id));
+        status = String(polled.status || "").toLowerCase();
+        if(status === "failed" || status === "rejected"){
+          throw new Error((polled.result && polled.result.detail) ||
+            "The camera did not send a preview.");
+        }
+      }
+      if(status === "timeout") throw new Error(
+        "Still waiting after 60 seconds — the hub or camera may be offline. Try again in a minute.");
+      if(status === "expired") throw new Error(
+        "The hub did not answer in time — the command expired.");
+      await refreshProperties();
+      const fresh = devicesOf(currentProperty).find(x => x.device_id === d.device_id);
+      if(fresh) renderDeviceDetail(fresh);
+      toast("Preview updated");
+    }catch(e){
+      if(errEl) errEl.textContent = e.message;
+      snapBtn.disabled = false;
+      snapBtn.textContent = "📷 Refresh preview";
+    }
   });
 }
 function roomSectionHtml(room, locks, devices){
@@ -2772,6 +2865,28 @@ function propertyEntities(domains){
   }));
   return out;
 }
+function refreshAutoTriggerTo(){
+  const form = $("automationForm");
+  let triggers = [];
+  try{ triggers = JSON.parse(form.dataset.triggers || "[]"); }catch(e){ triggers = []; }
+  const t = triggers[Number($("autoTrigger").value)];
+  const input = $("autoTriggerTo"), select = $("autoTriggerToSelect");
+  if(t && t.domain === "binary_sensor"){
+    const onLabel = binaryStateLabel({domain: "binary_sensor",
+      device_class: t.device_class, state: "on"}) || "On";
+    const offLabel = binaryStateLabel({domain: "binary_sensor",
+      device_class: t.device_class, state: "off"}) || "Off";
+    select.innerHTML =
+      '<option value="">Any change</option>' +
+      '<option value="on">Changes to ' + esc(onLabel) + '</option>' +
+      '<option value="off">Changes to ' + esc(offLabel) + '</option>';
+    input.classList.add("hidden");
+    select.classList.remove("hidden");
+  }else{
+    select.classList.add("hidden");
+    input.classList.remove("hidden");
+  }
+}
 function openAutomationModal(){
   const triggers = propertyEntities(["binary_sensor","sensor","switch","light","lock","climate","cover"]);
   const targets = propertyEntities(["switch","light"]);
@@ -2784,25 +2899,34 @@ function openAutomationModal(){
         esc((t.entity.name || t.entity.entity_id) + " (" + t.entity.entity_id + ")") + '</option>').join("")
     : '<option value="">No switches or lights on this property</option>';
   $("autoErr").textContent = "";
-  $("automationForm").dataset.triggers = JSON.stringify(triggers.map(t => t.entity.entity_id));
+  $("automationForm").dataset.triggers = JSON.stringify(triggers.map(t => ({
+    entity_id: t.entity.entity_id, domain: t.entity.domain,
+    device_class: t.entity.device_class || null})));
   $("automationForm").dataset.targets = JSON.stringify(targets.map(t => t.entity.entity_id));
+  refreshAutoTriggerTo();
   openModal("automationModal");
 }
+$("autoTrigger").addEventListener("change", refreshAutoTriggerTo);
 $("automationForm").addEventListener("submit", async e => {
   e.preventDefault();
   const triggers = JSON.parse(e.target.dataset.triggers || "[]");
   const targets = JSON.parse(e.target.dataset.targets || "[]");
-  const triggerId = triggers[Number($("autoTrigger").value)];
+  const triggerSel = triggers[Number($("autoTrigger").value)];
+  const triggerId = triggerSel && (triggerSel.entity_id || triggerSel);
   const targetId = targets[Number($("autoTarget").value)];
   if(!triggerId || !targetId){
     $("autoErr").textContent = "This property needs a trigger device and a switch or light first.";
     return;
   }
+  const toSelect = $("autoTriggerToSelect");
+  const triggerTo = toSelect.classList.contains("hidden")
+    ? ($("autoTriggerTo").value.trim() || null)
+    : (toSelect.value || null);
   closeModal("automationModal");
   await runCommand(
     {name: $("autoName").value.trim(),
      trigger_entity_id: triggerId,
-     trigger_to: $("autoTriggerTo").value.trim() || null,
+     trigger_to: triggerTo,
      target_entity_id: targetId,
      target_action: $("autoAction").value},
     "Create automation", "The hub creates it in Home Assistant.",
