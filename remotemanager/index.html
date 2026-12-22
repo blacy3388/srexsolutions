@@ -305,6 +305,14 @@
   .devstate{margin:auto 0 0;color:var(--muted);font-size:12px;font-weight:700;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .devstate b{color:var(--amber2)}
+  .statepill{display:inline-flex;align-items:center;gap:7px;margin-top:8px;
+    padding:8px 15px;border-radius:999px;font-size:16px;font-weight:900;
+    letter-spacing:.02em;border:1.5px solid var(--border);
+    background:var(--panel2);color:var(--text);white-space:nowrap}
+  .statepill.ok{background:rgba(46,160,67,.18);border-color:#2ea043;color:#3fb950}
+  .statepill.alert{background:rgba(245,169,0,.20);border-color:var(--amber);color:var(--amber2)}
+  .statepill.off{background:var(--panel2);border-color:var(--border);color:var(--muted)}
+  .devheadpill{margin:2px 0 4px}
   .camprev{width:100%;border-radius:12px;margin-top:8px;display:block;
     border:1px solid var(--line);background:#000}
   .tiletoggle{margin-top:7px;width:100%;min-height:34px;display:flex;align-items:center;
@@ -482,7 +490,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.3</span></div>
+    <div class="brandmark"><div class="logobox">S</div><div class="logo">SREX <b>SOLUTIONS</b><small>REMOTE MANAGER</small></div><span class="verpill" id="versionPill">v0.4.4</span></div>
     <div class="spacer"></div>
     <span class="chip hidden" id="userChip"></span>
     <button class="ghost gearbtn hidden" id="gearBtn" type="button" aria-label="Settings menu" title="Settings">⚙</button>
@@ -689,7 +697,7 @@
   </section>
 </main>
 
-<footer><b>SREX Remote Manager v0.4.3</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
+<footer><b>SREX Remote Manager v0.4.4</b> · SREX Solutions — owners/agents manage keys and can unlock; tenants view only.</footer>
 
 <!-- ADD USER MODAL -->
 <div class="overlay hidden" id="addUserModal" role="dialog" aria-modal="true" aria-labelledby="addUserTitle">
@@ -2037,6 +2045,24 @@ function entityStateText(e){
   if(label) return label;
   return cap(String(e.state)) + (e.unit ? " " + e.unit : "");
 }
+function sensorPillEntity(d, primary){
+  if(primary && primary.domain === "binary_sensor") return primary;
+  return entitiesOf(d).find(e => e.domain === "binary_sensor") || null;
+}
+function sensorPillHtml(d, primary, online){
+  const e = sensorPillEntity(d, primary);
+  if(!e) return "";
+  const label = binaryStateLabel(e);
+  if(!label)
+    return '<div class="statepill off">● ' +
+      esc(online ? "No signal" : "Offline") + '</div>';
+  const st = String(e.state || "").toLowerCase();
+  // "on" is the attention state (Open / Detected / Wet / Low…) except
+  // connectivity, where on = Connected is the good state.
+  let cls = st === "on" ? "alert" : "ok";
+  if(e.device_class === "connectivity") cls = st === "on" ? "ok" : "alert";
+  return '<div class="statepill ' + cls + '">● ' + esc(label) + '</div>';
+}
 function primaryEntity(d){
   const ents = entitiesOf(d).filter(e =>
     e.state != null && e.state !== "" && e.state !== "unavailable" &&
@@ -2076,7 +2102,8 @@ function deviceCardHtml(d, i){
   const batt = deviceBattery(d);
   const primary = primaryEntity(d);
   const state = primary ? entityStateText(primary) : (online ? "Online" : "Offline");
-  const line = [state, batt != null ? "🔋 " + batt + "%" : ""].filter(Boolean).join(" · ");
+  const pill = sensorPillHtml(d, primary, online);
+  const line = [pill ? "" : state, batt != null ? "🔋 " + batt + "%" : ""].filter(Boolean).join(" · ");
   const cam = cameraEntity(d);
   const thumb = cam && d.snapshot_at
     ? '<img class="camprev" alt="Camera preview" loading="lazy" src="' +
@@ -2101,7 +2128,9 @@ function deviceCardHtml(d, i){
     '<h2 class="devname">' + esc(deviceLabel(d)) + '</h2>' +
     '<div class="devmeta"><span class="pill">' +
       esc(d.protocol_label || d.protocol || "Device") + '</span></div>' +
-    '<p class="devstate"><b>' + esc(line) + '</b></p>' + thumb + tileBtn + '</div>';
+    pill +
+    (line ? '<p class="devstate"><b>' + esc(line) + '</b></p>' : "") +
+    thumb + tileBtn + '</div>';
 }
 function roomNameOf(d){
   const room = roomsOf(currentProperty).find(r =>
@@ -2145,6 +2174,8 @@ function renderDeviceDetail(d){
     '<span class="dot' + (online ? "" : " warn") + '"></span></div>' +
     '<p class="sub">' + esc([d.protocol_label || d.protocol || "Device",
       online ? "Online" : "Offline", roomNameOf(d)].join(" · ")) + '</p>' +
+    sensorPillHtml(d, primary, online).replace(
+      'class="statepill', 'class="statepill devheadpill') +
     '<div class="details">' +
       detail("State", primary ? entityStateText(primary) : (online ? "Online" : "Offline"),
              primary ? (primary.name || "") : "") +
